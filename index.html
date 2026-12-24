@@ -1,0 +1,3339 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lille Læring" />
+  <title>Lille Læring</title>
+  <style>
+    :root {
+      --bg-top: #E9F6FF;
+      --bg-mid: #FFF9F0;
+      --bg-bot: #FFFDF4;
+      --text-main: #2B3447;
+      --coral: #FF7A59;
+      --coral-dark: #D95534;
+      --sky: #33B1E8;
+      --sky-dark: #1A88BA;
+      --violet: #9B6BFF;
+      --violet-dark: #7444D9;
+      --green: #38C976;
+      --green-dark: #219E56;
+      --gold: #FFC933;
+      --gold-dark: #D99E00;
+      --red: #FF5C6C;
+      --red-dark: #D43747;
+      --shadow-soft: 0 10px 26px rgba(43, 52, 71, 0.10);
+      --font-display: ui-rounded, 'SF Pro Rounded', 'Fredoka', 'Nunito', 'Arial Rounded MT Bold', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-display);
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      touch-action: manipulation;
+    }
+
+    /* Storybook background scenery (never blocks clicks) */
+    .scenery {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 999px;
+      filter: drop-shadow(0 6px 14px rgba(100, 155, 210, 0.12));
+      animation: floatCloud 36s linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .cloud.c1 { width: 150px; height: 48px; top: 6%; left: -180px; animation-duration: 44s; }
+    .cloud.c1::before { width: 68px; height: 68px; top: -32px; left: 22px; }
+    .cloud.c1::after { width: 52px; height: 52px; top: -22px; left: 76px; }
+
+    .cloud.c2 { width: 120px; height: 38px; top: 15%; left: -140px; animation-duration: 56s; animation-delay: -18s; opacity: 0.78; }
+    .cloud.c2::before { width: 54px; height: 54px; top: -24px; left: 18px; }
+    .cloud.c2::after { width: 42px; height: 42px; top: -18px; left: 60px; }
+
+    .cloud.c3 { width: 170px; height: 52px; top: 9%; left: -200px; animation-duration: 50s; animation-delay: -32s; opacity: 0.72; }
+    .cloud.c3::before { width: 74px; height: 74px; top: -34px; left: 28px; }
+    .cloud.c3::after { width: 58px; height: 58px; top: -24px; left: 86px; }
+
+    .hill {
+      position: absolute;
+      bottom: -95px;
+      border-radius: 50%;
+    }
+    .hill.h1 { width: 72vw; height: 210px; left: -12vw; background: #DDF5DC; }
+    .hill.h2 { width: 76vw; height: 230px; right: -15vw; background: #CBEFC9; }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 260px)); }
+    }
+
+    /* Main app shell */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 62px;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      border: 3px solid #D8E4F2;
+      border-bottom: 6px solid #B8CCE2;
+      background: #FFFFFF;
+      color: var(--text-main);
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 5px 12px rgba(43, 52, 71, 0.08);
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    .icon-btn:active {
+      transform: translateY(3px);
+      border-bottom-width: 3px;
+    }
+    .icon-btn.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 6-star progress bar */
+    .star-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 3px solid #E2EAF5;
+      box-shadow: 0 5px 12px rgba(43, 52, 71, 0.06);
+    }
+    .star-bar.hidden {
+      display: none;
+    }
+    .star-slot {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .star-slot.active { transform: scale(1.18); }
+    .star-slot.done { animation: popStar 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popStar {
+      0% { transform: scale(0.5) rotate(-20deg); }
+      60% { transform: scale(1.32) rotate(12deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* Screens */
+    .screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      min-height: 0;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Front Page */
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: clamp(14px, 3dvh, 28px);
+      flex-shrink: 0;
+    }
+    .mascot-home {
+      width: clamp(86px, 14dvh, 124px);
+      height: clamp(86px, 14dvh, 124px);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .mascot-home:active { transform: scale(0.94); }
+    .mascot-home.talking { animation: foxBounceTalk 0.45s ease-in-out 2; }
+    @keyframes foxBounceTalk {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.05); }
+    }
+    .app-title-pill {
+      background: #FFFFFF;
+      border: 4px solid #D8E8F8;
+      border-radius: 26px;
+      padding: 10px 28px;
+      box-shadow: var(--shadow-soft);
+    }
+    .app-title-pill h1 {
+      margin: 0;
+      font-size: clamp(28px, 4.5vw, 46px);
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: 0.5px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 940px;
+      padding: 0 8px;
+    }
+
+    .theme-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 22px 16px;
+      border-radius: 30px;
+      border: 4px solid rgba(255, 255, 255, 0.72);
+      color: #FFFFFF;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 14px 28px rgba(43, 52, 71, 0.14);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      min-height: clamp(190px, 34dvh, 260px);
+      font-family: var(--font-display);
+    }
+    .theme-tile:active {
+      transform: translateY(6px);
+      box-shadow: 0 6px 14px rgba(43, 52, 71, 0.14);
+    }
+    .theme-tile.bogstaver {
+      background: linear-gradient(180deg, #FF9472 0%, var(--coral) 100%);
+      border-bottom: 10px solid var(--coral-dark);
+    }
+    .theme-tile.tal {
+      background: linear-gradient(180deg, #56C8FA 0%, var(--sky) 100%);
+      border-bottom: 10px solid var(--sky-dark);
+    }
+    .theme-tile.logik {
+      background: linear-gradient(180deg, #B48CFF 0%, var(--violet) 100%);
+      border-bottom: 10px solid var(--violet-dark);
+    }
+    .theme-tile .tile-art {
+      width: clamp(92px, 14dvh, 126px);
+      height: clamp(82px, 12dvh, 112px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.12));
+      pointer-events: none;
+    }
+    .theme-tile .tile-title {
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+    }
+
+    /* Lesson Container */
+    .task-card {
+      width: 100%;
+      max-width: 980px;
+      flex: 1;
+      max-height: calc(100dvh - 88px);
+      background: rgba(255, 255, 255, 0.95);
+      border: 4px solid #E2ECF8;
+      border-radius: 32px;
+      box-shadow: var(--shadow-soft);
+      padding: clamp(12px, 2.2dvh, 22px) clamp(14px, 2.4vw, 26px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: clamp(10px, 1.8dvh, 18px);
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Audio cue button in top-right of task card */
+    .task-audio-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 3px solid #F2B84B;
+      border-bottom: 6px solid #D99E00;
+      background: var(--gold);
+      font-size: 26px;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      box-shadow: 0 5px 12px rgba(217, 158, 0, 0.22);
+    }
+    .task-audio-btn:active {
+      transform: translateY(3px);
+      border-bottom-width: 3px;
+    }
+
+    /* Tactile chunky buttons */
+    .chunky-btn {
+      font-family: var(--font-display);
+      font-weight: 800;
+      border-radius: 22px;
+      border: 3px solid #D8E4F2;
+      border-bottom: 7px solid #B8CCE2;
+      background: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease, background 0.15s ease;
+      box-shadow: 0 6px 14px rgba(43, 52, 71, 0.08);
+      min-width: 60px;
+      min-height: 60px;
+    }
+    .chunky-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      border-bottom-width: 3px;
+    }
+    .chunky-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+    }
+    .chunky-btn.correct {
+      background: #E4FBEA !important;
+      border-color: var(--green) !important;
+      border-bottom-color: var(--green-dark) !important;
+      color: #167540 !important;
+      animation: bouncePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .chunky-btn.wrong {
+      background: #FFE8EB !important;
+      border-color: var(--red) !important;
+      border-bottom-color: var(--red-dark) !important;
+      animation: gentleShake 0.42s ease;
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4CE08A 0%, var(--green) 100%);
+      border-color: #2EB868;
+      border-bottom-color: var(--green-dark);
+      color: #FFFFFF;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      45% { transform: translateX(8px); }
+      70% { transform: translateX(-5px); }
+      88% { transform: translateX(4px); }
+    }
+    @keyframes bouncePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    /* Adaptive two-column wrapper for Read, Analogy, Raven */
+    .split-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: clamp(12px, 2.2dvh, 22px);
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Bogstaver: Task 1 (Read & Match) */
+    .word-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFF6E6;
+      border: 4px solid #FFE0A3;
+      border-radius: 26px;
+      padding: clamp(10px, 2dvh, 18px) clamp(24px, 4vw, 44px);
+    }
+    .word-banner-text {
+      font-size: clamp(42px, 7vw, 72px);
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: var(--text-main);
+    }
+
+    .options-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(12px, 2vw, 18px);
+      width: 100%;
+      max-width: 580px;
+      flex: 1;
+      max-height: 360px;
+      min-height: 0;
+    }
+    .emoji-card {
+      font-size: clamp(54px, 8.5dvh, 92px);
+      padding: 8px;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Bogstaver: Task 3 (Spell by clicking letters) */
+    .big-picture-badge {
+      font-size: clamp(68px, 12dvh, 112px);
+      line-height: 1;
+      background: #F4F9FF;
+      border: 4px solid #DCEBFA;
+      border-radius: 28px;
+      padding: clamp(12px, 2dvh, 18px) clamp(26px, 4vw, 40px);
+      box-shadow: inset 0 4px 10px rgba(43, 52, 71, 0.04);
+    }
+    .letter-slots {
+      display: flex;
+      gap: clamp(8px, 1.5vw, 14px);
+      justify-content: center;
+      align-items: center;
+    }
+    .letter-slot {
+      width: clamp(56px, 8vw, 82px);
+      height: clamp(64px, 9dvh, 88px);
+      border-radius: 18px;
+      border: 4px dashed #B9CCE2;
+      background: #F7FAFF;
+      font-size: clamp(34px, 5vw, 50px);
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .letter-slot.filled {
+      border-style: solid;
+      border-color: var(--green);
+      background: #E6FCEE;
+      color: #167540;
+      animation: bouncePop 0.35s ease;
+    }
+    .letter-slot.current {
+      border-style: solid;
+      border-color: var(--coral);
+      background: #FFF3EE;
+      box-shadow: 0 0 0 4px rgba(255, 122, 89, 0.22);
+    }
+
+    .letter-tiles-6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: clamp(8px, 1.4vw, 14px);
+      width: 100%;
+      max-width: 640px;
+    }
+    .letter-tile {
+      height: clamp(64px, 10dvh, 88px);
+      font-size: clamp(30px, 4.5vw, 46px);
+      background: #FFFDF7;
+      border-color: #FFD79E;
+      border-bottom-color: #E8AD5A;
+    }
+
+    /* Bogstaver: Task 2 (Side-by-Side Independent Ordered Letter Drawing) */
+    .draw-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .draw-mini-pic {
+      font-size: clamp(50px, 9dvh, 76px);
+      background: #F4F9FF;
+      border: 3px solid #DCEBFA;
+      border-radius: 22px;
+      padding: 6px 20px;
+      line-height: 1.1;
+    }
+    .draw-word-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.8vw, 18px);
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      padding: 4px 0;
+    }
+    .letter-box {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: #FFFFFF;
+      border: 5px solid #D3E3F5;
+      border-radius: 24px;
+      box-shadow: inset 0 4px 12px rgba(43, 52, 71, 0.05);
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform 0.22s ease, opacity 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .letter-box.upcoming {
+      opacity: 0.42;
+      pointer-events: none;
+      border-style: dashed;
+      border-color: #C3D4E8;
+    }
+    .letter-box.active {
+      opacity: 1;
+      border-color: var(--coral);
+      box-shadow: 0 0 0 6px rgba(255, 122, 89, 0.24), 0 10px 22px rgba(43, 52, 71, 0.10);
+      z-index: 2;
+    }
+    .letter-box.completed {
+      opacity: 1;
+      pointer-events: none;
+      border-color: var(--green);
+      background: #F4FFF7;
+      box-shadow: 0 0 0 4px rgba(56, 201, 118, 0.20);
+    }
+    .letter-box.warn-flash {
+      border-color: var(--red);
+      box-shadow: 0 0 0 6px rgba(255, 92, 108, 0.30);
+      animation: gentleShake 0.45s ease;
+    }
+    .letter-box.celebrate-all {
+      border-color: var(--green);
+      box-shadow: 0 0 0 8px rgba(56, 201, 118, 0.32);
+      animation: bouncePop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .letter-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .letter-box .draw-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      z-index: 1;
+    }
+    .letter-box .hint-canvas {
+      pointer-events: none;
+      z-index: 2;
+    }
+    .letter-done-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      z-index: 3;
+      pointer-events: none;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      animation: popStar 0.45s ease;
+    }
+
+    .draw-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+      max-width: 420px;
+      flex-shrink: 0;
+    }
+    .draw-meter-track {
+      flex: 1;
+      height: 20px;
+      background: #E2ECF7;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 3px solid #D3E3F5;
+    }
+    .draw-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--green));
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+    .clear-icon-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      font-size: 34px;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .clear-icon-btn.pulse-hint {
+      animation: pulseWarn 0.75s ease infinite;
+      border-color: var(--coral);
+      border-bottom-color: var(--coral-dark);
+      background: #FFF0EB;
+      box-shadow: 0 0 0 8px rgba(255, 122, 89, 0.30);
+    }
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* Tal (Numbers) */
+    .math-equation {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 2.8vw, 28px);
+      background: #F2FAFF;
+      border: 4px solid #CDE8FA;
+      border-radius: 28px;
+      padding: clamp(16px, 3dvh, 26px) clamp(22px, 4vw, 40px);
+      font-size: clamp(44px, 7.5vw, 82px);
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .compare-box {
+      width: clamp(68px, 10vw, 104px);
+      height: clamp(68px, 10vw, 104px);
+      border-radius: 22px;
+      border: 4px dashed var(--sky);
+      background: #FFFFFF;
+      color: var(--sky-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .compare-box.solved {
+      border-style: solid;
+      border-color: var(--green);
+      background: #E5FCEC;
+      color: #167540;
+    }
+    .symbol-row {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      width: 100%;
+      max-width: 520px;
+    }
+    .symbol-btn {
+      flex: 1;
+      height: clamp(78px, 13dvh, 114px);
+      font-size: clamp(44px, 6vw, 64px);
+      background: #FFFFFF;
+      border-color: #B9E0F7;
+      border-bottom-color: #7BBCE6;
+      color: var(--sky-dark);
+    }
+    .math-options-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(10px, 1.8vw, 16px);
+      width: 100%;
+      max-width: 640px;
+    }
+    .math-opt-btn {
+      height: clamp(78px, 13dvh, 114px);
+      font-size: clamp(34px, 5vw, 52px);
+    }
+
+    /* Logik: Odd One Out visual objective indicator */
+    .odd-objective-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #F8F4FF;
+      border: 4px solid #E2D4FF;
+      border-radius: 999px;
+      padding: 6px 16px 6px 20px;
+      box-shadow: 0 6px 14px rgba(155, 107, 255, 0.10);
+      flex-shrink: 0;
+    }
+    .odd-diagram-svg {
+      width: 204px;
+      height: 52px;
+      display: block;
+    }
+    .odd-star-wiggle {
+      transform-origin: 170px 30px;
+      animation: oddWiggle 1.8s ease-in-out infinite;
+    }
+    @keyframes oddWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-10deg) scale(1.1); }
+      50% { transform: rotate(10deg) scale(1.12); }
+      75% { transform: rotate(-6deg) scale(1.06); }
+    }
+    .odd-inline-audio {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 3px solid #F2B84B;
+      border-bottom: 6px solid #D99E00;
+      background: var(--gold);
+      font-size: 23px;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(217, 158, 0, 0.22);
+      animation: pulseAudio 2.2s ease-in-out infinite;
+    }
+    .odd-inline-audio:active {
+      transform: translateY(3px);
+      border-bottom-width: 3px;
+    }
+    @keyframes pulseAudio {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* Logik: Analogy */
+    .analogy-board {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8dvh, 16px);
+      background: #F8F4FF;
+      border: 4px solid #E2D4FF;
+      border-radius: 26px;
+      padding: clamp(12px, 2dvh, 20px) clamp(18px, 3vw, 30px);
+      flex-shrink: 0;
+    }
+    .analogy-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 2vw, 18px);
+    }
+    .analogy-cell {
+      width: clamp(68px, 11dvh, 96px);
+      height: clamp(68px, 11dvh, 96px);
+      background: #FFFFFF;
+      border: 3px solid #DDD0FA;
+      border-radius: 20px;
+      font-size: clamp(40px, 6.5dvh, 60px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .analogy-cell.qmark {
+      border-style: dashed;
+      border-color: var(--violet);
+      color: var(--violet);
+      font-weight: 800;
+      font-size: 42px;
+    }
+    .analogy-arrow {
+      font-size: 30px;
+      color: var(--violet);
+      font-weight: 800;
+    }
+
+    /* Logik: Raven's Matrix */
+    .raven-grid {
+      display: grid;
+      gap: 10px;
+      background: #F5F0FF;
+      border: 4px solid #DECFFF;
+      border-radius: 24px;
+      padding: 12px;
+      flex-shrink: 0;
+    }
+    .raven-grid.g2 { grid-template-columns: repeat(2, 1fr); }
+    .raven-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+    .raven-cell {
+      width: clamp(78px, 14dvh, 114px);
+      height: clamp(78px, 14dvh, 114px);
+      background: #FFFFFF;
+      border: 3px solid #E2D8FA;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+    }
+    .raven-grid.g3 .raven-cell {
+      width: clamp(62px, 10.5dvh, 90px);
+      height: clamp(62px, 10.5dvh, 90px);
+    }
+    .raven-cell.qmark {
+      border: 4px dashed var(--violet);
+      background: #FAF6FF;
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--violet);
+    }
+    .raven-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .raven-opt-btn {
+      width: clamp(92px, 15dvh, 132px);
+      height: clamp(92px, 15dvh, 132px);
+      padding: 8px;
+    }
+
+    /* Mascot Popup Overlay (strictly pointer-events: none) */
+    .mascot-toast {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      transform: translateY(180%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 5px solid var(--gold);
+      border-radius: 50%;
+      width: 118px;
+      height: 118px;
+      padding: 10px;
+      box-shadow: 0 16px 36px rgba(43, 52, 71, 0.22);
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+    .mascot-toast.show { transform: translateY(0); }
+    .mascot-toast-svg { width: 92px; height: 92px; pointer-events: none; }
+
+    /* Celebration Screen */
+    .celebration-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 5px solid var(--gold);
+      border-radius: 36px;
+      padding: clamp(20px, 4dvh, 36px) clamp(28px, 5vw, 48px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(12px, 2.2dvh, 20px);
+      box-shadow: 0 20px 44px rgba(43, 52, 71, 0.16);
+      max-width: 520px;
+      width: 92%;
+      text-align: center;
+    }
+    .celebration-mascot {
+      width: clamp(118px, 22dvh, 168px);
+      height: clamp(118px, 22dvh, 168px);
+      animation: happyJump 0.9s ease-in-out infinite;
+    }
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-14px) scale(1.05); }
+    }
+    .celebration-stars {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .celebration-title {
+      margin: 0;
+      font-size: clamp(42px, 7dvh, 62px);
+      font-weight: 800;
+      color: var(--coral);
+      letter-spacing: 1px;
+      text-shadow: 0 3px 0 rgba(255, 201, 51, 0.45);
+    }
+    .continue-btn {
+      width: clamp(148px, 26vw, 190px);
+      height: clamp(72px, 11dvh, 88px);
+      border-radius: 28px;
+      padding: 0;
+    }
+
+    /* Confetti canvas (strictly pointer-events: none) */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 35;
+    }
+
+    /* Fox animations */
+    .fox-eye { transform-origin: center; animation: foxBlink 4.2s infinite; }
+    @keyframes foxBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    .fox-ear-l { transform-origin: 60px 68px; animation: earTwitchL 5.2s ease-in-out infinite; }
+    .fox-ear-r { transform-origin: 140px 68px; animation: earTwitchR 6.1s ease-in-out infinite; }
+    @keyframes earTwitchL {
+      0%, 88%, 100% { transform: rotate(0deg); }
+      92% { transform: rotate(-9deg); }
+      96% { transform: rotate(4deg); }
+    }
+    @keyframes earTwitchR {
+      0%, 84%, 100% { transform: rotate(0deg); }
+      89% { transform: rotate(8deg); }
+      94% { transform: rotate(-4deg); }
+    }
+    .fox-paw { transform-origin: 148px 132px; animation: foxWave 2.4s ease-in-out infinite; }
+    @keyframes foxWave {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-16deg); }
+      50% { transform: rotate(8deg); }
+      75% { transform: rotate(-12deg); }
+    }
+
+    /* =========================================================================
+       SEAMLESS LANDSCAPE & PORTRAIT ADAPTATION
+       ========================================================================= */
+    @media (orientation: landscape) {
+      .theme-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .split-layout {
+        flex-direction: row;
+        justify-content: space-evenly;
+        align-items: center;
+        gap: 24px;
+      }
+      .split-layout .options-grid-4 {
+        max-width: 460px;
+        height: 100%;
+        max-height: 360px;
+      }
+    }
+
+    @media (orientation: portrait) {
+      .theme-grid {
+        grid-template-columns: 1fr;
+        max-width: 460px;
+        gap: 16px;
+      }
+      .theme-tile {
+        flex-direction: row;
+        min-height: clamp(106px, 16dvh, 146px);
+        padding: 16px 26px;
+        justify-content: flex-start;
+        gap: 24px;
+      }
+      .theme-tile .tile-art {
+        width: 88px;
+        height: 80px;
+      }
+      .raven-options {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .raven-opt-btn {
+        width: clamp(72px, 19vw, 108px);
+        height: clamp(72px, 19vw, 108px);
+      }
+      .letter-tiles-6 {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 390px;
+      }
+    }
+
+    @media (max-height: 520px) {
+      .hud { height: 48px; }
+      .icon-btn { width: 44px; height: 44px; font-size: 20px; border-radius: 14px; }
+      .task-card { padding: 8px 14px; gap: 8px; max-height: calc(100dvh - 64px); }
+      .task-audio-btn { width: 46px; height: 46px; font-size: 22px; top: 8px; right: 8px; }
+      .draw-mini-pic { font-size: 42px; padding: 4px 14px; }
+      .clear-icon-btn { width: 52px; height: 52px; font-size: 26px; }
+      .big-picture-badge { font-size: 56px; padding: 8px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Storybook Background -->
+  <div class="scenery" aria-hidden="true">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+    <div class="hill h1"></div>
+    <div class="hill h2"></div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="app">
+    <!-- Top Navigation HUD -->
+    <header class="hud">
+      <button id="homeBtn" class="icon-btn hidden" type="button" aria-label="Forside">🏠</button>
+      <div id="starBar" class="star-bar hidden" aria-label="Fremskridt"></div>
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="Lyd">🔊</button>
+    </header>
+
+    <!-- SCREEN 1: FRONT PAGE -->
+    <main id="homeScreen" class="screen active">
+      <div class="home-header">
+        <div id="homeMascot" class="mascot-home" role="button" aria-label="Ræven Viggo"></div>
+        <div class="app-title-pill">
+          <h1>Lille Læring</h1>
+        </div>
+      </div>
+
+      <div class="theme-grid">
+        <button id="tileBogstaver" class="theme-tile bogstaver" data-theme="bogstaver" type="button">
+          <div class="tile-art">
+            <svg viewBox="0 0 140 120" width="100%" height="100%" aria-hidden="true">
+              <rect x="10" y="42" width="54" height="54" rx="14" fill="#FFF7E6" stroke="#D95534" stroke-width="5"/>
+              <text x="37" y="80" text-anchor="middle" font-weight="800" font-size="34" fill="#FF6B47">A</text>
+              <rect x="74" y="48" width="54" height="54" rx="14" fill="#FFE680" stroke="#D99E00" stroke-width="5"/>
+              <text x="101" y="86" text-anchor="middle" font-weight="800" font-size="34" fill="#B56E00">B</text>
+              <rect x="42" y="8" width="54" height="54" rx="14" fill="#FFFFFF" stroke="#2D9CDB" stroke-width="5"/>
+              <text x="69" y="46" text-anchor="middle" font-weight="800" font-size="34" fill="#1F88C7">C</text>
+            </svg>
+          </div>
+          <span class="tile-title">Bogstaver</span>
+        </button>
+
+        <button id="tileTal" class="theme-tile tal" data-theme="tal" type="button">
+          <div class="tile-art">
+            <svg viewBox="0 0 140 120" width="100%" height="100%" aria-hidden="true">
+              <rect x="14" y="18" width="112" height="84" rx="16" fill="#FFFFFF" stroke="#1A88BA" stroke-width="5"/>
+              <line x1="24" y1="42" x2="116" y2="42" stroke="#8CCFF0" stroke-width="5" stroke-linecap="round"/>
+              <line x1="24" y1="64" x2="116" y2="64" stroke="#8CCFF0" stroke-width="5" stroke-linecap="round"/>
+              <line x1="24" y1="86" x2="116" y2="86" stroke="#8CCFF0" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="42" cy="42" r="10" fill="#FF7A59"/>
+              <circle cx="64" cy="42" r="10" fill="#FF7A59"/>
+              <circle cx="42" cy="64" r="10" fill="#FFC933"/>
+              <circle cx="64" cy="64" r="10" fill="#FFC933"/>
+              <circle cx="86" cy="64" r="10" fill="#FFC933"/>
+              <circle cx="96" cy="86" r="10" fill="#38C976"/>
+            </svg>
+          </div>
+          <span class="tile-title">Tal</span>
+        </button>
+
+        <button id="tileLogik" class="theme-tile logik" data-theme="logik" type="button">
+          <div class="tile-art">
+            <svg viewBox="0 0 140 120" width="100%" height="100%" aria-hidden="true">
+              <circle cx="42" cy="42" r="24" fill="#FFC933" stroke="#FFFFFF" stroke-width="5"/>
+              <rect x="74" y="18" width="46" height="46" rx="12" fill="#38C976" stroke="#FFFFFF" stroke-width="5"/>
+              <polygon points="42,72 68,112 16,112" fill="#FF7A59" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+              <polygon points="97,70 104,86 121,87 108,98 112,114 97,105 82,114 86,98 73,87 90,86" fill="#56C8FA" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="tile-title">Logik</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: LESSON SCREEN -->
+    <section id="lessonScreen" class="screen">
+      <div id="taskCard" class="task-card"></div>
+    </section>
+
+    <!-- SCREEN 3: CELEBRATION SCREEN -->
+    <section id="celebrationScreen" class="screen">
+      <div class="celebration-card">
+        <div id="celebrationMascot" class="celebration-mascot"></div>
+        <div id="celebrationStars" class="celebration-stars"></div>
+        <h2 class="celebration-title">Hurra!</h2>
+        <button id="continueBtn" class="chunky-btn btn-green continue-btn" type="button" aria-label="Fortsæt">
+          <svg viewBox="0 0 64 44" width="60" height="42" aria-hidden="true">
+            <path d="M10 22 H48 M36 8 L52 22 L36 36" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mascot Encouragement Popup (strictly pointer-events: none) -->
+  <div id="mascotToast" class="mascot-toast" aria-hidden="true">
+    <div id="toastMascot" class="mascot-toast-svg"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. MASCOT SVG (RÆVEN VIGGO) & STAR ICON
+       ========================================================================= */
+    function getFoxSVG(happy) {
+      const mouth = happy
+        ? '<path d="M88 116 Q100 132 112 116 Z" fill="#FF5C6C" stroke="#2B3447" stroke-width="3.5" stroke-linejoin="round"/>'
+        : '<path d="M90 116 Q100 125 110 116" fill="none" stroke="#2B3447" stroke-width="4" stroke-linecap="round"/>';
+      return `
+        <svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+          <path d="M138 158 C178 152 188 112 166 102 C152 96 140 118 134 138 Z" fill="#FF7A3D" stroke="#D95520" stroke-width="4"/>
+          <path d="M166 102 C176 106 180 118 172 126 C164 122 158 114 166 102 Z" fill="#FFF7EB"/>
+          <ellipse cx="100" cy="156" rx="44" ry="34" fill="#FF7A3D" stroke="#D95520" stroke-width="4"/>
+          <ellipse cx="100" cy="160" rx="25" ry="22" fill="#FFF7EB"/>
+          <g class="fox-paw">
+            <ellipse cx="148" cy="132" rx="14" ry="18" transform="rotate(24 148 132)" fill="#FF7A3D" stroke="#D95520" stroke-width="4"/>
+            <circle cx="151" cy="126" r="5" fill="#FFF7EB"/>
+          </g>
+          <ellipse cx="62" cy="154" rx="13" ry="16" transform="rotate(-18 62 154)" fill="#FF7A3D" stroke="#D95520" stroke-width="4"/>
+          <g class="fox-ear-l">
+            <polygon points="44,82 54,28 90,62" fill="#FF7A3D" stroke="#D95520" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="53,73 59,40 80,62" fill="#FFD6B8"/>
+          </g>
+          <g class="fox-ear-r">
+            <polygon points="156,82 146,28 110,62" fill="#FF7A3D" stroke="#D95520" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="147,73 141,40 120,62" fill="#FFD6B8"/>
+          </g>
+          <ellipse cx="100" cy="96" rx="58" ry="48" fill="#FF7A3D" stroke="#D95520" stroke-width="4"/>
+          <path d="M44 102 Q72 86 100 114 Q128 86 156 102 Q146 142 100 144 Q54 142 44 102 Z" fill="#FFF7EB"/>
+          <ellipse cx="64" cy="112" rx="9" ry="5" fill="#FF9E9E" opacity="0.65"/>
+          <ellipse cx="136" cy="112" rx="9" ry="5" fill="#FF9E9E" opacity="0.65"/>
+          <g class="fox-eye">
+            <circle cx="75" cy="92" r="8" fill="#2B3447"/>
+            <circle cx="72" cy="89" r="3" fill="#FFFFFF"/>
+            <circle cx="125" cy="92" r="8" fill="#2B3447"/>
+            <circle cx="122" cy="89" r="3" fill="#FFFFFF"/>
+          </g>
+          <ellipse cx="100" cy="106" rx="8" ry="6" fill="#2B3447"/>
+          ${mouth}
+        </svg>
+      `;
+    }
+
+    function getStarSVG(filled) {
+      return `
+        <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+          <polygon points="20,3 25.2,13.6 36.8,15.3 28.4,23.5 30.4,35.1 20,29.6 9.6,35.1 11.6,23.5 3.2,15.3 14.8,13.6"
+            fill="${filled ? '#FFC933' : '#E5EDF7'}"
+            stroke="${filled ? '#D99E00' : '#C5D4E8'}"
+            stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       2. CUTE FOX VOICE & SAFE AUDIO ENGINE (iPad Safari Safe)
+       ========================================================================= */
+    const Sound = (() => {
+      let ctx = null;
+      let muted = false;
+      let daVoice = null;
+
+      const ENCOURAGEMENTS = [
+        "Godt gået!",
+        "Flot klaret!",
+        "Du er så sej!",
+        "Super godt!",
+        "Fantastisk!",
+        "Jubii, flot!",
+        "Hvor er du dygtig!"
+      ];
+
+      function pickCuteDanishVoice() {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const daVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('da'));
+          if (daVoices.length === 0) return;
+          const preferred = daVoices.find(v => /sara|nanna|katrine|ida|freja|anna|female/i.test(v.name));
+          if (preferred) { daVoice = preferred; return; }
+          const nonMale = daVoices.find(v => !/magnus|mads|henrik|jens|mikkel|male/i.test(v.name));
+          daVoice = nonMale || daVoices[0];
+        } catch (e) {}
+      }
+
+      try {
+        if ('speechSynthesis' in window) {
+          pickCuteDanishVoice();
+          window.speechSynthesis.onvoiceschanged = pickCuteDanishVoice;
+        }
+      } catch (e) {}
+
+      function unlock() {
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          if (!daVoice) pickCuteDanishVoice();
+        } catch (e) {}
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.16, delay = 0) {
+        if (muted) return;
+        unlock();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      function foxChirp() {
+        if (muted) return;
+        unlock();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(990, now + 0.09);
+          osc.frequency.setValueAtTime(880, now + 0.11);
+          osc.frequency.exponentialRampToValueAtTime(1320, now + 0.22);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.15, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } catch (e) {}
+      }
+
+      function tap() { playTone(460, 0.07, 'triangle', 0.12); }
+
+      function chime() {
+        playTone(587.33, 0.12, 'sine', 0.12, 0);
+        playTone(783.99, 0.16, 'sine', 0.12, 0.08);
+      }
+
+      function correct() {
+        playTone(523.25, 0.14, 'triangle', 0.18, 0);
+        playTone(659.25, 0.14, 'triangle', 0.18, 0.09);
+        playTone(783.99, 0.24, 'triangle', 0.20, 0.18);
+      }
+
+      function wrong() {
+        playTone(260, 0.16, 'sine', 0.14, 0);
+        playTone(210, 0.20, 'sine', 0.12, 0.1);
+      }
+
+      function fanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => playTone(n, 0.28, 'triangle', 0.18, i * 0.11));
+        playTone(1046.5, 0.55, 'sine', 0.16, 0.45);
+      }
+
+      function speak(text, mode = 'mascot') {
+        if (muted) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          if (!daVoice) pickCuteDanishVoice();
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'da-DK';
+          if (daVoice) u.voice = daVoice;
+          if (mode === 'word') {
+            u.pitch = 1.25;
+            u.rate = 0.88;
+          } else {
+            u.pitch = 1.4;
+            u.rate = 1.02;
+          }
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function randomEncouragement() {
+        return ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        try {
+          if (muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+        return muted;
+      }
+
+      return { unlock, tap, chime, foxChirp, correct, wrong, fanfare, speak, randomEncouragement, toggleMute };
+    })();
+
+    /* =========================================================================
+       3. AUDITED 150 CHILD-FRIENDLY DANISH NOUNS (2–4 LETTERS, LITERAL EMOJIS)
+       ========================================================================= */
+    const DANISH_WORDS_RAW = [
+      // Dyr (34)
+      "KAT:🐱|HUND:🐶|KO:🐮|GRIS:🐷|FÅR:🐑|GED:🐐|HEST:🐴|ABE:🐵|LØVE:🦁|ULV:🐺",
+      "RÆV:🦊|MUS:🐭|FRØ:🐸|FISK:🐟|HAJ:🦈|HVAL:🐳|SÆL:🦭|AND:🦆|UGLE:🦉|ØRN:🦅",
+      "GÅS:🪿|HØNE:🐔|DUE:🕊️|FUGL:🐦|BI:🐝|MYRE:🐜|FLUE:🪰|ORM:🪱|MYG:🦟|REJE:🦐",
+      "LAMA:🦙|ÆSEL:🫏|ELG:🫎|DINO:🦖",
+      // Krop & Personer (15)
+      "ØJE:👁️|ØRE:👂|NÆSE:👃|MUND:👄|TAND:🦷|HÅND:✋|FOD:🦶|BEN:🦵|ARM:💪|BLOD:🩸",
+      "BABY:👶|KOK:👨‍🍳|LÆGE:👩‍⚕️|FE:🧚|HEKS:🧙‍♀️",
+      // Mad & Køkken (22)
+      "IS:🍦|ÆG:🥚|OST:🧀|KAGE:🍰|BRØD:🍞|MÆLK:🥛|KØD:🥩|RIS:🍚|MAJS:🌽|LØG:🧅",
+      "PÆRE:🍐|KIWI:🥝|ÆBLE:🍎|DRUE:🍇|ÆRT:🫛|SALT:🧂|SMØR:🧈|TACO:🌮|SLIK:🍬|SKÅL:🥣",
+      "SKE:🥄|KNIV:🔪",
+      // Natur & Vejr (17)
+      "SOL:☀️|MÅNE:🌙|SKY:☁️|REGN:🌧️|SNE:❄️|LYN:⚡|ILD:🔥|VAND:💧|HAV:🌊|TRÆ:🌳",
+      "BLAD:🍃|ROSE:🌹|STEN:🪨|JORD:🌍|POTE:🐾|FJER:🪶|REDE:🪺",
+      // Transport & Steder (15)
+      "BIL:🚗|BUS:🚌|TOG:🚂|FLY:✈️|BÅD:⛵|SKIB:🚢|TAXI:🚕|HUS:🏠|TELT:⛺|SLOT:🏰",
+      "BRO:🌉|VEJ:🛣️|BY:🏙️|TÅRN:🗼|HJUL:🛞",
+      // Tøj, Hjem, Leg & Ting (47)
+      "SKO:👟|HAT:🎩|SOK:🧦|RING:💍|UR:⏰|VEST:🦺|PUNG:👛|SENG:🛏️|STOL:🪑|SOFA:🛋️",
+      "DØR:🚪|BOG:📖|BREV:✉️|KORT:🗺️|SÆBE:🧼|BAD:🛁|KOST:🧹|LÅS:🔒|SAV:🪚|ØKSE:🪓",
+      "SAKS:✂️|LYS:🕯️|GARN:🧶|BOLD:⚽|SPIL:🎮|FLAG:🇩🇰|GAVE:🎁|TV:📺|KÆLK:🛷|SKI:🎿",
+      "MÅL:🥅|BUE:🏹|PIL:➡️|KURV:🧺|POSE:🛍️|DÅSE:🥫|MØNT:🪙|KYS:💋|SMIL:😊|KROG:🪝",
+      "KAM:🪮|JOJO:🪀|KÆDE:⛓️|HUL:🕳️|TAL:🔢|NÅL:🪡|TRÅD:🧵"
+    ].join("|");
+
+    const DANISH_WORDS = DANISH_WORDS_RAW.split("|").map(pair => {
+      const [w, e] = pair.split(":");
+      return { w, e };
+    });
+
+    /* =========================================================================
+       4. EXPLICIT VECTOR STROKE PATHS FOR ALL 29 DANISH UPPERCASE LETTERS
+       ========================================================================= */
+    function arcPts(cx, cy, rx, ry, a0Deg, a1Deg, steps = 14) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const deg = a0Deg + (a1Deg - a0Deg) * (i / steps);
+        const rad = (deg * Math.PI) / 180;
+        pts.push([cx + rx * Math.cos(rad), cy + ry * Math.sin(rad)]);
+      }
+      return pts;
+    }
+
+    const LETTER_STROKES = {
+      A: [
+        { pts: [[0.50, 0.14], [0.20, 0.86]] },
+        { pts: [[0.50, 0.14], [0.80, 0.86]] },
+        { pts: [[0.30, 0.62], [0.70, 0.62]] }
+      ],
+      B: [
+        { pts: [[0.26, 0.14], [0.26, 0.86]] },
+        { pts: [[0.26, 0.14], [0.54, 0.14], ...arcPts(0.54, 0.31, 0.21, 0.17, -90, 90, 12), [0.26, 0.48]] },
+        { pts: [[0.26, 0.48], [0.56, 0.48], ...arcPts(0.56, 0.67, 0.23, 0.19, -90, 90, 12), [0.26, 0.86]] }
+      ],
+      C: [
+        { pts: arcPts(0.54, 0.50, 0.31, 0.36, -40, -180, 12) },
+        { pts: arcPts(0.54, 0.50, 0.31, 0.36, 180, 40, 12) }
+      ],
+      D: [
+        { pts: [[0.26, 0.14], [0.26, 0.86]] },
+        { pts: [[0.26, 0.14], [0.48, 0.14], ...arcPts(0.48, 0.50, 0.31, 0.36, -90, 90, 16), [0.26, 0.86]] }
+      ],
+      E: [
+        { pts: [[0.26, 0.14], [0.26, 0.86]] },
+        { pts: [[0.26, 0.14], [0.76, 0.14]] },
+        { pts: [[0.26, 0.50], [0.68, 0.50]] },
+        { pts: [[0.26, 0.86], [0.76, 0.86]] }
+      ],
+      F: [
+        { pts: [[0.28, 0.14], [0.28, 0.86]] },
+        { pts: [[0.28, 0.14], [0.76, 0.14]] },
+        { pts: [[0.28, 0.50], [0.68, 0.50]] }
+      ],
+      G: [
+        { pts: arcPts(0.52, 0.50, 0.31, 0.36, -35, -180, 12) },
+        { pts: arcPts(0.52, 0.50, 0.31, 0.36, 180, 15, 12) },
+        { pts: [[0.54, 0.52], [0.82, 0.52], [0.82, 0.72]] }
+      ],
+      H: [
+        { pts: [[0.25, 0.14], [0.25, 0.86]] },
+        { pts: [[0.75, 0.14], [0.75, 0.86]] },
+        { pts: [[0.25, 0.50], [0.75, 0.50]] }
+      ],
+      I: [
+        { pts: [[0.50, 0.14], [0.50, 0.86]] }
+      ],
+      J: [
+        { pts: [[0.64, 0.14], [0.64, 0.62]] },
+        { pts: arcPts(0.45, 0.62, 0.19, 0.24, 0, 170, 12) }
+      ],
+      K: [
+        { pts: [[0.26, 0.14], [0.26, 0.86]] },
+        { pts: [[0.76, 0.14], [0.28, 0.52]] },
+        { pts: [[0.38, 0.45], [0.78, 0.86]] }
+      ],
+      L: [
+        { pts: [[0.28, 0.14], [0.28, 0.86]] },
+        { pts: [[0.28, 0.86], [0.76, 0.86]] }
+      ],
+      M: [
+        { pts: [[0.18, 0.86], [0.18, 0.14]] },
+        { pts: [[0.18, 0.14], [0.50, 0.60]] },
+        { pts: [[0.50, 0.60], [0.82, 0.14]] },
+        { pts: [[0.82, 0.14], [0.82, 0.86]] }
+      ],
+      N: [
+        { pts: [[0.24, 0.86], [0.24, 0.14]] },
+        { pts: [[0.24, 0.14], [0.76, 0.86]] },
+        { pts: [[0.76, 0.86], [0.76, 0.14]] }
+      ],
+      O: [
+        { pts: arcPts(0.50, 0.50, 0.30, 0.36, -90, 0, 10) },
+        { pts: arcPts(0.50, 0.50, 0.30, 0.36, 0, 90, 10) },
+        { pts: arcPts(0.50, 0.50, 0.30, 0.36, 90, 180, 10) },
+        { pts: arcPts(0.50, 0.50, 0.30, 0.36, 180, 270, 10) }
+      ],
+      P: [
+        { pts: [[0.28, 0.14], [0.28, 0.86]] },
+        { pts: [[0.28, 0.14], [0.54, 0.14], ...arcPts(0.54, 0.33, 0.22, 0.19, -90, 90, 12), [0.28, 0.52]] }
+      ],
+      Q: [
+        { pts: arcPts(0.50, 0.48, 0.29, 0.34, -90, 0, 10) },
+        { pts: arcPts(0.50, 0.48, 0.29, 0.34, 0, 90, 10) },
+        { pts: arcPts(0.50, 0.48, 0.29, 0.34, 90, 180, 10) },
+        { pts: arcPts(0.50, 0.48, 0.29, 0.34, 180, 270, 10) },
+        { pts: [[0.58, 0.64], [0.84, 0.88]] }
+      ],
+      R: [
+        { pts: [[0.26, 0.14], [0.26, 0.86]] },
+        { pts: [[0.26, 0.14], [0.54, 0.14], ...arcPts(0.54, 0.32, 0.22, 0.18, -90, 90, 12), [0.26, 0.50]] },
+        { pts: [[0.48, 0.50], [0.78, 0.86]] }
+      ],
+      S: [
+        { pts: arcPts(0.50, 0.32, 0.24, 0.18, -25, -260, 14) },
+        { pts: arcPts(0.50, 0.68, 0.25, 0.18, -90, 155, 14) }
+      ],
+      T: [
+        { pts: [[0.20, 0.14], [0.80, 0.14]] },
+        { pts: [[0.50, 0.14], [0.50, 0.86]] }
+      ],
+      U: [
+        { pts: [[0.24, 0.14], [0.24, 0.58]] },
+        { pts: arcPts(0.50, 0.58, 0.26, 0.28, 180, 0, 14) },
+        { pts: [[0.76, 0.58], [0.76, 0.14]] }
+      ],
+      V: [
+        { pts: [[0.20, 0.14], [0.50, 0.86]] },
+        { pts: [[0.50, 0.86], [0.80, 0.14]] }
+      ],
+      W: [
+        { pts: [[0.14, 0.14], [0.30, 0.86]] },
+        { pts: [[0.30, 0.86], [0.50, 0.38]] },
+        { pts: [[0.50, 0.38], [0.70, 0.86]] },
+        { pts: [[0.70, 0.86], [0.86, 0.14]] }
+      ],
+      X: [
+        { pts: [[0.22, 0.14], [0.78, 0.86]] },
+        { pts: [[0.78, 0.14], [0.22, 0.86]] }
+      ],
+      Y: [
+        { pts: [[0.20, 0.14], [0.50, 0.52]] },
+        { pts: [[0.80, 0.14], [0.50, 0.52]] },
+        { pts: [[0.50, 0.52], [0.50, 0.86]] }
+      ],
+      Z: [
+        { pts: [[0.22, 0.14], [0.78, 0.14]] },
+        { pts: [[0.78, 0.14], [0.22, 0.86]] },
+        { pts: [[0.22, 0.86], [0.78, 0.86]] }
+      ],
+      'Æ': [
+        { pts: [[0.48, 0.14], [0.12, 0.86]] },
+        { pts: [[0.50, 0.14], [0.50, 0.86]] },
+        { pts: [[0.50, 0.14], [0.88, 0.14]] },
+        { pts: [[0.29, 0.52], [0.83, 0.52]] },
+        { pts: [[0.50, 0.86], [0.88, 0.86]] }
+      ],
+      'Ø': [
+        { pts: arcPts(0.50, 0.50, 0.28, 0.34, -90, 0, 10) },
+        { pts: arcPts(0.50, 0.50, 0.28, 0.34, 0, 90, 10) },
+        { pts: arcPts(0.50, 0.50, 0.28, 0.34, 90, 180, 10) },
+        { pts: arcPts(0.50, 0.50, 0.28, 0.34, 180, 270, 10) },
+        { pts: [[0.20, 0.86], [0.80, 0.14]] }
+      ],
+      'Å': [
+        { pts: [[0.50, 0.30], [0.22, 0.88]] },
+        { pts: [[0.50, 0.30], [0.78, 0.88]] },
+        { pts: [[0.32, 0.68], [0.68, 0.68]] },
+        { pts: arcPts(0.50, 0.14, 0.08, 0.08, 0, 360, 16), closed: true }
+      ]
+    };
+
+    /* =========================================================================
+       5. LOGIK DATASETS (120 ODD ONE OUT, 120 LITERAL ANALOGIES, 120 RAVENS)
+       ========================================================================= */
+    const LOGIC_ODD_RAW = [
+      "🍎,🍌,🍇,🚗|🐶,🐱,🐰,✈️|🐟,🐳,🐙,🌳|👕,👖,🧦,🍕|🎸,🎹,🥁,🍔|☀️,🌧️,❄️,👟|🐝,🦋,🐞,🚂|🥄,🍴,🔪,🐶",
+      "🚗,🚌,🚂,🍎|🌹,🌻,🌷,⚽|🛏️,🪑,🛋️,🍌|✏️,📖,✂️,🐘|🦁,🐯,🐻,⛵|🍞,🧀,🥚,🎸|🎩,🧢,👑,🐟|⚽,🏀,🎾,🍰",
+      "👁️,👂,👃,🚗|🌙,⭐,☀️,🍕|🔨,🪚,🔧,🦋|🍓,🍒,🍉,🚌|🐄,🐷,🐑,🚀|🥕,🥦,🌽,👟|⛵,🚢,🛶,🦁|🧤,🧣,🧥,🍦",
+      "🐸,🐢,🐊,🚲|🧁,🎂,🍪,🔨|🏠,🏰,⛺,🍌|🦅,🦉,🦆,🚗|🖌️,🖍️,📏,🐘|💎,💍,👑,🥦|🎻,🎺,🎷,🐱|🚲,🛴,🏍️,🍓",
+      "🌲,🌳,🌴,⚽|🥛,🧃,☕,👟|🐭,🐹,🐿️,✈️|🧦,👟,🥾,🍎|⏰,⌚,⏳,🐶|🚒,🚑,🚓,🍌|🦀,🦞,🦐,🌳|🎃,👻,🦇,🚲",
+      "🎄,🎅,🎁,🐟|🎈,🎉,🎂,🔨|📱,💻,📺,🥕|🔑,🔒,🚪,🦋|🧼,🪥,🛁,🍕|🎒,📚,🖍️,🐋|🌋,⛰️,🏝️,🎸|🕷️,🐜,🦟,🚌",
+      "🍩,🍫,🍬,🧤|🦒,🦓,🐘,⛵|🍋,🍊,🍐,🪑|🧲,🔋,💡,🐱|⛷️,🏂,🛷,🌻|🧭,🗺️,⚓,🍔|🧸,🪀,🎲,🥦|👨‍⚕️,👩‍🚒,👮,🍎",
+      "🦢,🦩,🦚,🚂|🥞,🧇,🥐,⚽|🪐,🌍,🚀,👟|🪘,🪕,🪗,🐸|🐒,🦍,🦧,🚲|🍍,🥭,🥝,🚗|🍅,🥒,🫑,🎸|🧥,👗,🩳,🍎",
+      "🚁,✈️,🚀,🐶|🐠,🐡,🦈,🪑|🐛,🐌,🪱,🚌|🥣,🍽️,☕,🐘|🎺,🎻,🥁,🍌|🌩️,🌈,🌪️,👟|🦘,🐨,🐼,⛵|🥨,🥯,🥖,🔨",
+      "🧤,🧢,🧣,🐟|🏈,⚾,🏐,🍰|✋,🦶,🦷,🚂|🌟,☄️,🌙,🍕|🪛,🪓,🪜,🦋|🫐,🍑,🍈,🚌|🐴,🐐,🐓,🚀|🧅,🧄,🥔,👟",
+      "🚤,🛳️,⛴️,🦁|🩴,👢,👠,🍦|🦎,🐍,🦖,🚲|🍭,🍮,🥧,🔨|🛖,🏢,🏥,🍌|🐧,🦜,🐦,🚗|📎,📌,📓,🐘|🪙,💵,💳,🥦",
+      "🎤,🎧,📻,🐱|🚜,🚚,🚕,🍓|🌵,🌿,🍀,⚽|🫖,🥤,🧋,👟|🦔,🦫,🦦,✈️|🩲,👙,👘,🍎|📅,🕰️,⏱️,🐶|🚐,🛻,🏎️,🍌",
+      "🐚,🪸,🪼,🌳|🧙,🧚,🦄,🚲|🕯️,🪔,🔦,🐟|🎊,🎀,🪅,🔨|📷,📹,🖨️,🥕|🪟,🪞,🛋️,🦋|🧽,🧹,🧺,🍕|📐,🧮,🔬,🐋",
+      "🏜️,🏔️,🏕️,🎸|🦗,🪲,🪳,🚌|🍿,🥨,🥜,🧤|🦛,🦏,🐪,⛵|🥥,🥑,🍆,🪑|🔌,📡,🔭,🐱|⛸️,🥌,🏒,🌻|⛱️,🏖️,🕶️,🍔",
+      "🪁,🧩,♟️,🥦|👨‍🍳,👩‍🌾,👨‍🎨,🍎|🦃,🐓,🐤,🚂|🌮,🌯,🥪,⚽|🌕,🌖,🌗,👟|🔔,📯,🎵,🐸|🧀,🧈,🥛,🚗|🍉,🍈,🍍,🪑"
+    ].join("|");
+
+    const LOGIC_ODD_ONE_OUT = LOGIC_ODD_RAW.split("|").map(row => row.split(","));
+
+    // 120 STRICTLY LITERAL, CONCRETE PICTURE ANALOGIES (A->B :: C->ans, with 3 unrelated distractors)
+    const LOGIC_ANA_RAW = [
+      // 1. Vehicle -> Where it travels (12)
+      "⛵,🌊,🚗,🛣️,🍎,🎩,🐶|✈️,☁️,🚂,🛤️,🍌,👟,🐱|🚀,🌌,🚢,🌊,🍕,🎸,🐸|🚲,🛣️,🚁,☁️,🧀,🪑,🐻",
+      "🚌,🛣️,🚤,🌊,🍓,🔨,🦉|🚜,🌾,🛶,🌊,🍰,🧦,🐶|🚕,🛣️,✈️,☁️,🥕,🎹,🐟|🚂,🛤️,⛵,🌊,🍎,🧢,🐭",
+      "🚢,🌊,🚗,🛣️,🍦,🎸,🐰|🚁,☁️,🚌,🛣️,🍌,🧼,🐼|🚤,🌊,🚂,🛤️,🍕,👟,🦁|🛶,🌊,🚀,🌌,🍎,🪑,🐷",
+      // 2. Animal -> Literal favorite food (12)
+      "🐰,🥕,🐵,🍌,🚗,🎩,⚽|🐭,🧀,🐶,🦴,🚌,👟,☁️|🐱,🐟,🐻,🍯,🚂,🎸,🪑|🐼,🎋,🐿️,🌰,⛵,🧢,🔨",
+      "🐄,🌿,🐦,🪱,🚗,👟,🎸|🐸,🪰,🐴,🍎,🚌,🎩,⚽|🐶,🦴,🐰,🥕,✈️,🪑,🔑|🐵,🍌,🐭,🧀,🚂,🧦,☂️",
+      "🐻,🍯,🐱,🐟,🚗,🔨,🎈|🐴,🍎,🐼,🎋,⛵,👟,🎸|🐿️,🌰,🐄,🌿,🚌,🎩,⚽|🐦,🪱,🐸,🪰,🚂,🪑,🔑",
+      // 3. Animal -> What it literally produces/makes (8)
+      "🐄,🥛,🐔,🥚,🚗,🎩,⚽|🐝,🍯,🐑,🧶,🚌,👟,🎸|🕷️,🕸️,🐦,🪺,🍕,🚂,🔨|🐔,🥚,🐝,🍯,⛵,🧢,🪑",
+      "🐑,🧶,🐄,🥛,🚗,⚽,🎸|🐦,🪺,🕷️,🕸️,🍌,🚌,👟|🐄,🥛,🐑,🧶,✈️,🎩,🔨|🐔,🥚,🐦,🪺,🚂,🍕,⚽",
+      // 4. Animal -> Literal habitat (12)
+      "🐟,🌊,🐦,🌳,🚗,🧀,🎩|🐻‍❄️,❄️,🐪,🏜️,🚌,🍎,🎸|🐙,🌊,🐿️,🌳,🚂,👟,🍕|🐧,❄️,🐵,🌴,⛵,🔨,🪑",
+      "🦀,🏖️,🦌,🌲,🚗,🍌,🎩|🐳,🌊,🦅,☁️,🚌,🍰,👟|🐸,🪷,🐫,🏜️,🚂,🎸,🍎|🦈,🌊,🦉,🌳,⛵,🧀,🔨",
+      "🐪,🏜️,🐧,❄️,🚗,🍕,🎩|🐵,🌴,🐙,🌊,🚌,👟,🎸|🐿️,🌳,🐳,🌊,🚂,🍎,🪑|🦅,☁️,🦀,🏖️,⛵,🍌,🔨",
+      // 5. Body part -> Exact item worn/used on it (12)
+      "🦶,👟,🖐️,🧤,🍎,🚗,🌙|👁️,👓,👂,🎧,🍌,🚌,🐟|🦶,🧦,🖐️,⌚,🍕,🚂,🌳|🦷,🪥,🖐️,🧼,🚗,🎩,🐸",
+      "💇,🪮,🦷,🪥,⛵,🍎,⚽|🦶,🥾,👁️,🕶️,🚌,🧀,🎸|🖐️,🧤,🦶,👟,🚂,🍌,🐶|👂,🎧,👁️,👓,🚗,🍕,🔨",
+      "🖐️,🧼,💇,🪮,⛵,🍎,⚽|🖐️,⌚,🦶,🧦,🚌,🥕,🐱|👁️,🕶️,🦶,🥾,🚂,🍰,🎸|🦶,👟,👁️,👓,🚗,🍌,🐟",
+      // 6. Tool -> Exact object it acts on (14)
+      "🔑,🔒,🔨,🔩,🍎,🐶,⛵|✏️,📄,🖌️,🎨,🚗,🧀,🐸|✂️,📄,🔪,🍞,🚌,🎸,🎩|🥄,🥣,🍴,🍝,🚂,👟,🐱",
+      "☂️,🌧️,🕶️,☀️,🍌,🚗,🔨|🔦,🌙,☂️,🌧️,🍕,🐶,🪑|🪓,🪵,⛏️,🪨,⛵,🍎,🎸|🧯,🔥,☂️,🌧️,🚌,🧀,👟",
+      "🧲,📎,🎣,🐟,🚗,🎩,🍌|✉️,📬,🗑️,🚮,🚂,🐶,🎸|🔨,🔩,🔑,🔒,🍎,⛵,🐱|🖌️,🎨,✏️,📄,🚌,👟,🐸",
+      "🔪,🍞,✂️,📄,🚗,🎩,⚽|🍴,🍝,🥄,🥣,🚂,🍌,🐶",
+      // 7. Growth / Raw ingredient -> What it literally becomes (12)
+      "🐣,🐔,🐛,🦋,🚗,🍕,🎩|🌰,🌳,🌱,🌻,🚌,👟,🎸|👶,🧑,🐣,🐔,🚂,🍎,🔨|🍊,🧃,🥛,🧀,⛵,🐶,⚽",
+      "🌾,🍞,🥛,🧈,🚗,🎩,🐸|❄️,⛄,🏖️,🏰,🚌,🍌,🎸|🪵,🪑,🧱,🏠,🚂,🍕,🐱|🌽,🍿,🥔,🍟,⛵,👟,🔨",
+      "🍎,🥧,🍓,🍰,🚗,🐶,🎩|🐛,🦋,🌰,🌳,🚌,🎸,⚽|🥛,🧀,🌾,🍞,🚂,👟,🐸|🥔,🍟,🌽,🍿,⛵,🎩,🐶",
+      // 8. Color dot -> Exact same-color everyday object (14 - distractors NEVER same color as C!)
+      "🔴,🍓,🟡,🍌,🐳,🐸,🍆|🟢,🐸,🟠,🥕,🐳,🍓,🍌|🔵,🐳,🩷,🐷,🥦,🍋,🍊|⚪,⛄,🟤,🐻,🍓,🍌,🐳",
+      "🟣,🍇,🔴,🍎,🍌,🐸,🐳|🟡,☀️,🟢,🌳,🍓,🍊,🐳|🟠,🎃,🟡,🍋,🐸,🍇,🐳|🔴,🚒,🟡,🚕,🐸,🐳,🍆",
+      "🟢,🐊,🟠,🦊,🐳,🍌,🍓|🔴,🐞,🟡,🐝,🐸,🐳,🍇|🟢,🥒,🟠,🍊,🐳,🍓,🍌|🟤,🍫,⚪,🥛,🍓,🐸,🍌",
+      "🔴,🍒,🟢,🍐,🍌,🐳,🍊|🟡,🍌,🔵,🐳,🍓,🐸,🥕",
+      // 9. Worker / Athlete -> Exact vehicle or tool (10)
+      "👨‍🚒,🚒,👮,🚓,🍎,🐶,🎸|👨‍🚀,🚀,👨‍✈️,✈️,🍌,🐱,🪑|👨‍🌾,🚜,👨‍🚒,🚒,🍕,👟,🐸|👨‍⚕️,🩺,👨‍🍳,🍳,🚗,🎩,⚽",
+      "👨‍🎨,🖌️,👨‍🔧,🔧,⛵,🍌,🐶|🕵️,🔍,👷,🔨,🚌,🍎,🎸|⛷️,🎿,🚴,🚲,🚂,🧀,🐱|🏄,🌊,⛷️,❄️,🚗,🍕,🎩",
+      "👮,🚓,👨‍🚀,🚀,🍌,🐸,🪑|👨‍🍳,🍳,👨‍🎨,🖌️,⛵,👟,🐶",
+      // 10. Weather / Season / Holiday -> Matching item (8)
+      "☀️,🕶️,🌧️,☂️,🚗,🧀,🐶|❄️,🧤,☀️,👒,🚌,🍕,🎸|🌧️,🥾,❄️,🎿,🚂,🍎,🐱|❄️,⛄,☀️,🍦,⛵,🔨,🐸",
+      "🌙,🛏️,☀️,🏫,🍌,🚗,🎩|🔥,🥵,❄️,🥶,🍕,🐶,🎸|🌙,🦉,☀️,🐓,🚌,👟,🪑|🎂,🕯️,🎄,🎁,🚗,🐟,🔨",
+      // 11. Concrete Visual Opposites / Pairs (6)
+      "🔥,🧊,☀️,🌙,🚗,🍌,🐶|🐘,🐭,🦒,🐜,🚌,🍕,🎩|🚀,🐌,🐆,🐢,⛵,🍎,🎸|😀,😢,☀️,🌧️,🚂,👟,🪑",
+      "⬆️,⬇️,⬅️,➡️,🚗,🧀,🐱|🦁,🐱,🐺,🐶,🚌,🍌,🔨"
+    ].join("|");
+
+    const LOGIC_ANALOGIES = LOGIC_ANA_RAW.split("|").map(row => {
+      const [a, b, c, ans, d1, d2, d3] = row.split(",");
+      return { a, b, c, ans, d: [d1, d2, d3] };
+    });
+
+    /* --- RAVEN'S MATRICES (120 distinct SVG puzzles with BOLD background colors) --- */
+    const RAVEN_SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'diamond', 'hex'];
+    const RAVEN_COLORS = ['#EF4444', '#0EA5E9', '#22C55E', '#F59E0B', '#8B5CF6', '#F97316'];
+    // Bold, high-contrast saturated background fills + darker matching borders
+    const RAVEN_BGS = [
+      { fill: '#7DD3FC', border: '#0284C7' }, // Vivid Sky Blue
+      { fill: '#FDE047', border: '#CA8A04' }, // Sunny Yellow
+      { fill: '#FDA4AF', border: '#E11D48' }, // Bright Coral Pink
+      { fill: '#86EFAC', border: '#16A34A' }, // Vibrant Mint Green
+      { fill: '#D8B4FE', border: '#9333EA' }, // Rich Lavender
+      { fill: '#FDBA74', border: '#EA580C' }  // Warm Tangerine
+    ];
+
+    function cellKey(c) {
+      return `${c.shape}|${c.color}|${c.size}|${c.count}|${c.rot}|${c.fill}|${c.dot}|${c.bg ? c.bg.fill : ''}`;
+    }
+
+    function ensureUniqueDistractors(ans, candidates) {
+      const seen = new Set([cellKey(ans)]);
+      const out = [];
+      for (const c of candidates) {
+        const k = cellKey(c);
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(c);
+        }
+        if (out.length === 3) return out;
+      }
+      for (let i = 0; i < RAVEN_SHAPES.length && out.length < 3; i++) {
+        const alt = { ...ans, shape: RAVEN_SHAPES[i] };
+        const k = cellKey(alt);
+        if (!seen.has(k)) { seen.add(k); out.push(alt); }
+      }
+      return out;
+    }
+
+    function build120RavenMatrices() {
+      const puzzles = [];
+
+      // 1..15: 2x2 Color across rows, Shape down columns (pure white background)
+      for (let i = 0; i < 15; i++) {
+        const s1 = RAVEN_SHAPES[i % 7], s2 = RAVEN_SHAPES[(i + 2) % 7];
+        const c1 = RAVEN_COLORS[i % 6], c2 = RAVEN_COLORS[(i + 2) % 6], c3 = RAVEN_COLORS[(i + 4) % 6];
+        const ans = { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false };
+        puzzles.push({
+          size: 2,
+          cells: [
+            { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s2, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s1, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            null
+          ],
+          ans,
+          distractors: ensureUniqueDistractors(ans, [
+            { ...ans, color: c1 }, { ...ans, shape: s1 }, { ...ans, color: c3 }
+          ])
+        });
+      }
+
+      // 16..30: 2x2 Size change (pure white background)
+      for (let i = 0; i < 15; i++) {
+        const s1 = RAVEN_SHAPES[(i + 1) % 7], s2 = RAVEN_SHAPES[(i + 3) % 7];
+        const c1 = RAVEN_COLORS[(i + 1) % 6], c2 = RAVEN_COLORS[(i + 3) % 6];
+        const szA = i % 2 === 0 ? 0.54 : 1.0, szB = i % 2 === 0 ? 1.0 : 0.54;
+        const ans = { shape: s2, color: c2, size: szB, count: 1, rot: 0, fill: 'solid', dot: false };
+        puzzles.push({
+          size: 2,
+          cells: [
+            { shape: s1, color: c1, size: szA, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s1, color: c1, size: szB, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s2, color: c2, size: szA, count: 1, rot: 0, fill: 'solid', dot: false },
+            null
+          ],
+          ans,
+          distractors: ensureUniqueDistractors(ans, [
+            { ...ans, size: szA }, { ...ans, shape: s1 }, { ...ans, color: c1 }
+          ])
+        });
+      }
+
+      // 31..45: 2x2 Count (1->2), Fill (solid->outline), Inner Dot
+      for (let i = 0; i < 15; i++) {
+        const s1 = RAVEN_SHAPES[(i + 2) % 7], s2 = RAVEN_SHAPES[(i + 4) % 7];
+        const c1 = RAVEN_COLORS[(i + 2) % 6], c2 = RAVEN_COLORS[(i + 5) % 6];
+        if (i < 5) {
+          const ans = { shape: s2, color: c2, size: 1, count: 2, rot: 0, fill: 'solid', dot: false };
+          puzzles.push({
+            size: 2,
+            cells: [
+              { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: s1, color: c1, size: 1, count: 2, rot: 0, fill: 'solid', dot: false },
+              { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, count: 1 }, { ...ans, count: 3 }, { ...ans, color: c1 }
+            ])
+          });
+        } else if (i < 10) {
+          const ans = { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'outline', dot: false };
+          puzzles.push({
+            size: 2,
+            cells: [
+              { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'outline', dot: false },
+              { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, fill: 'solid' }, { ...ans, shape: s1 }, { ...ans, color: c1 }
+            ])
+          });
+        } else {
+          const ans = { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: true };
+          puzzles.push({
+            size: 2,
+            cells: [
+              { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: true },
+              { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, dot: false }, { ...ans, shape: s1 }, { ...ans, color: c1 }
+            ])
+          });
+        }
+      }
+
+      // 46..60: 3x3 Count progression (1-2-3) & 3-shape row
+      for (let i = 0; i < 15; i++) {
+        const sA = RAVEN_SHAPES[i % 7], sB = RAVEN_SHAPES[(i + 2) % 7], sC = RAVEN_SHAPES[(i + 4) % 7];
+        const cA = RAVEN_COLORS[i % 6], cB = RAVEN_COLORS[(i + 2) % 6], cC = RAVEN_COLORS[(i + 4) % 6];
+        if (i < 8) {
+          const ans = { shape: sC, color: cC, size: 1, count: 3, rot: 0, fill: 'solid', dot: false };
+          puzzles.push({
+            size: 3,
+            cells: [
+              { shape: sA, color: cA, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cA, size: 1, count: 2, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cA, size: 1, count: 3, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 1, count: 2, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 1, count: 3, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cC, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cC, size: 1, count: 2, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, count: 2 }, { ...ans, count: 1 }, { ...ans, color: cB }
+            ])
+          });
+        } else {
+          const ans = { shape: sC, color: cC, size: 1, count: 1, rot: 0, fill: 'solid', dot: false };
+          puzzles.push({
+            size: 3,
+            cells: [
+              { shape: sA, color: cA, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cA, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cA, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cB, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cB, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cC, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cC, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, shape: sA }, { ...ans, shape: sB }, { ...ans, color: cA }
+            ])
+          });
+        }
+      }
+
+      // 61..75: 2x2 Shape-by-row & Color-by-column
+      for (let i = 0; i < 15; i++) {
+        const s1 = RAVEN_SHAPES[(i + 3) % 7], s2 = RAVEN_SHAPES[(i + 5) % 7];
+        const c1 = RAVEN_COLORS[(i + 1) % 6], c2 = RAVEN_COLORS[(i + 4) % 6];
+        const ans = { shape: s2, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false };
+        puzzles.push({
+          size: 2,
+          cells: [
+            { shape: s1, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s1, color: c2, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            { shape: s2, color: c1, size: 1, count: 1, rot: 0, fill: 'solid', dot: false },
+            null
+          ],
+          ans,
+          distractors: ensureUniqueDistractors(ans, [
+            { ...ans, color: c1 }, { ...ans, shape: s1 }, { ...ans, fill: 'outline' }
+          ])
+        });
+      }
+
+      // 76..90: 2x2 Rotation
+      const rotShapes = ['triangle', 'heart'];
+      for (let i = 0; i < 15; i++) {
+        const s1 = rotShapes[i % 2], s2 = rotShapes[(i + 1) % 2];
+        const c1 = RAVEN_COLORS[i % 6], c2 = RAVEN_COLORS[(i + 3) % 6];
+        const rA = i % 2 === 0 ? 0 : 90, rB = (rA + 180) % 360;
+        const ans = { shape: s2, color: c2, size: 1, count: 1, rot: rB, fill: 'solid', dot: false };
+        puzzles.push({
+          size: 2,
+          cells: [
+            { shape: s1, color: c1, size: 1, count: 1, rot: rA, fill: 'solid', dot: false },
+            { shape: s1, color: c1, size: 1, count: 1, rot: rB, fill: 'solid', dot: false },
+            { shape: s2, color: c2, size: 1, count: 1, rot: rA, fill: 'solid', dot: false },
+            null
+          ],
+          ans,
+          distractors: ensureUniqueDistractors(ans, [
+            { ...ans, rot: rA }, { ...ans, rot: (rA + 90) % 360 }, { ...ans, color: c1 }
+          ])
+        });
+      }
+
+      // 91..105: 2x2 BOLD Background Color + Foreground Shape (unmistakable!)
+      for (let i = 0; i < 15; i++) {
+        const s1 = RAVEN_SHAPES[i % 7], s2 = RAVEN_SHAPES[(i + 1) % 7];
+        const c1 = RAVEN_COLORS[i % 6], c2 = RAVEN_COLORS[(i + 2) % 6];
+        const bg1 = RAVEN_BGS[(i + 3) % 6], bg2 = RAVEN_BGS[(i + 5) % 6], bg3 = RAVEN_BGS[(i + 1) % 6];
+        const ans = { shape: s2, color: c2, size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bg2 };
+        puzzles.push({
+          size: 2,
+          cells: [
+            { shape: s1, color: c1, size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bg1 },
+            { shape: s2, color: c1, size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bg2 },
+            { shape: s1, color: c2, size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bg1 },
+            null
+          ],
+          ans,
+          distractors: ensureUniqueDistractors(ans, [
+            { ...ans, bg: bg1 }, { ...ans, bg: bg3 }, { ...ans, shape: s1 }
+          ])
+        });
+      }
+
+      // 106..120: 3x3 Size Progression & 3x3 BOLD Background Color Latin Square
+      for (let i = 0; i < 15; i++) {
+        const sA = RAVEN_SHAPES[(i + 1) % 7], sB = RAVEN_SHAPES[(i + 3) % 7], sC = RAVEN_SHAPES[(i + 5) % 7];
+        const cA = RAVEN_COLORS[(i + 1) % 6], cB = RAVEN_COLORS[(i + 3) % 6], cC = RAVEN_COLORS[(i + 5) % 6];
+        if (i < 7) {
+          const ans = { shape: sC, color: cC, size: 1.04, count: 1, rot: 0, fill: 'solid', dot: false };
+          puzzles.push({
+            size: 3,
+            cells: [
+              { shape: sA, color: cA, size: 0.45, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cA, size: 0.74, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sA, color: cA, size: 1.04, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 0.45, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 0.74, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sB, color: cB, size: 1.04, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cC, size: 0.45, count: 1, rot: 0, fill: 'solid', dot: false },
+              { shape: sC, color: cC, size: 0.74, count: 1, rot: 0, fill: 'solid', dot: false },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, size: 0.45 }, { ...ans, shape: sA }, { ...ans, color: cA }
+            ])
+          });
+        } else {
+          // 3x3 Bold Background Color Latin Square
+          const bgA = RAVEN_BGS[i % 6], bgB = RAVEN_BGS[(i + 2) % 6], bgC = RAVEN_BGS[(i + 4) % 6];
+          const ans = { shape: sC, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgB };
+          puzzles.push({
+            size: 3,
+            cells: [
+              { shape: sA, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgA },
+              { shape: sA, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgB },
+              { shape: sA, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgC },
+              { shape: sB, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgB },
+              { shape: sB, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgC },
+              { shape: sB, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgA },
+              { shape: sC, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgC },
+              { shape: sC, color: '#2B3447', size: 0.85, count: 1, rot: 0, fill: 'solid', dot: false, bg: bgA },
+              null
+            ],
+            ans,
+            distractors: ensureUniqueDistractors(ans, [
+              { ...ans, bg: bgA }, { ...ans, bg: bgC }, { ...ans, shape: sB }
+            ])
+          });
+        }
+      }
+      return puzzles;
+    }
+
+    const LOGIC_RAVENS = build120RavenMatrices();
+
+    function renderRavenCellSVG(cell) {
+      const fillAttr = cell.fill === 'outline' ? 'none' : cell.color;
+      const hasBg = !!cell.bg;
+      const strokeAttr = cell.fill === 'outline' ? cell.color : (hasBg ? '#FFFFFF' : cell.color);
+      const sw = cell.fill === 'outline' ? 7 : (hasBg ? 6 : 3);
+      const paintOrder = hasBg && cell.fill !== 'outline' ? 'paint-order="stroke"' : '';
+
+      const bgRect = hasBg
+        ? `<rect x="3" y="3" width="94" height="94" rx="16" fill="${cell.bg.fill}" stroke="${cell.bg.border}" stroke-width="5"/>`
+        : '';
+
+      function singleShape(cx, cy, r) {
+        let s = '';
+        if (cell.shape === 'circle') {
+          s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" ${paintOrder}/>`;
+        } else if (cell.shape === 'square') {
+          s = `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="${r * 0.22}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" ${paintOrder}/>`;
+        } else if (cell.shape === 'triangle') {
+          s = `<polygon points="${cx},${cy - r} ${cx + r},${cy + r * 0.85} ${cx - r},${cy + r * 0.85}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linejoin="round" ${paintOrder}/>`;
+        } else if (cell.shape === 'diamond') {
+          s = `<polygon points="${cx},${cy - r} ${cx + r * 0.85},${cy} ${cx},${cy + r} ${cx - r * 0.85},${cy}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linejoin="round" ${paintOrder}/>`;
+        } else if (cell.shape === 'hex') {
+          const pts = [];
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI / 3) * k - Math.PI / 6;
+            pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+          }
+          s = `<polygon points="${pts.join(' ')}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linejoin="round" ${paintOrder}/>`;
+        } else if (cell.shape === 'star') {
+          const pts = [];
+          for (let k = 0; k < 10; k++) {
+            const rad = k % 2 === 0 ? r : r * 0.45;
+            const a = (Math.PI / 5) * k - Math.PI / 2;
+            pts.push(`${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`);
+          }
+          s = `<polygon points="${pts.join(' ')}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linejoin="round" ${paintOrder}/>`;
+        } else if (cell.shape === 'heart') {
+          const sc = r / 26;
+          s = `<path d="M0 18 C-24 2 -26 -18 -12 -22 C-4 -24 0 -16 0 -12 C0 -16 4 -24 12 -22 C26 -18 24 2 0 18 Z"
+                transform="translate(${cx},${cy + 2}) scale(${sc.toFixed(2)})"
+                fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${(sw / sc).toFixed(1)}" stroke-linejoin="round" ${paintOrder}/>`;
+        }
+        if (cell.dot) {
+          s += `<circle cx="${cx}" cy="${cy}" r="${Math.max(4, r * 0.28)}" fill="#FFFFFF"/>`;
+        }
+        if (cell.rot) {
+          return `<g transform="rotate(${cell.rot} ${cx} ${cy})">${s}</g>`;
+        }
+        return s;
+      }
+
+      let content = '';
+      if (cell.count === 1) {
+        content = singleShape(50, 50, 31 * cell.size);
+      } else if (cell.count === 2) {
+        content = singleShape(30, 50, 17 * cell.size) + singleShape(70, 50, 17 * cell.size);
+      } else {
+        content = singleShape(50, 28, 15 * cell.size) + singleShape(28, 68, 15 * cell.size) + singleShape(72, 68, 15 * cell.size);
+      }
+
+      return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${bgRect}${content}</svg>`;
+    }
+
+    /* =========================================================================
+       6. HELPERS & SESSION STATE
+       ========================================================================= */
+    const DA_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ";
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickFreshIndices(total, count, usedSet) {
+      let pool = [];
+      for (let i = 0; i < total; i++) {
+        if (!usedSet.has(i)) pool.push(i);
+      }
+      if (pool.length < count) {
+        usedSet.clear();
+        pool = Array.from({ length: total }, (_, i) => i);
+      }
+      const picked = shuffle(pool).slice(0, count);
+      picked.forEach(idx => usedSet.add(idx));
+      return picked;
+    }
+
+    const State = {
+      screen: 'home',
+      theme: null,
+      tasks: [],
+      taskIndex: 0,
+      subState: null,
+      locked: false,
+      activeRAF: null,
+      onResizeTask: null,
+      usedWords: new Set(),
+      usedOdd: new Set(),
+      usedAnalogy: new Set(),
+      usedRaven: new Set()
+    };
+
+    const SESSION_KEY = 'lille_laering_active_session_v2';
+
+    function saveSession() {
+      try {
+        if (State.screen === 'home') {
+          sessionStorage.removeItem(SESSION_KEY);
+          return;
+        }
+        const payload = {
+          screen: State.screen,
+          theme: State.theme,
+          tasks: State.tasks,
+          taskIndex: State.taskIndex,
+          subState: State.subState,
+          usedWords: Array.from(State.usedWords),
+          usedOdd: Array.from(State.usedOdd),
+          usedAnalogy: Array.from(State.usedAnalogy),
+          usedRaven: Array.from(State.usedRaven)
+        };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function clearSession() {
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function restoreSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || (data.screen !== 'lesson' && data.screen !== 'celebration')) return false;
+        State.theme = data.theme || null;
+        State.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+        State.taskIndex = typeof data.taskIndex === 'number' ? data.taskIndex : 0;
+        State.subState = data.subState || null;
+        State.usedWords = new Set(data.usedWords || []);
+        State.usedOdd = new Set(data.usedOdd || []);
+        State.usedAnalogy = new Set(data.usedAnalogy || []);
+        State.usedRaven = new Set(data.usedRaven || []);
+        State.locked = false;
+
+        if (data.screen === 'celebration') {
+          showCelebration(true);
+          return true;
+        }
+        if (data.screen === 'lesson' && State.tasks.length > 0 && State.taskIndex < State.tasks.length) {
+          showScreen('lesson');
+          renderCurrentTask();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    /* =========================================================================
+       7. LESSON GENERATORS (6 Tasks per Lesson)
+       ========================================================================= */
+    function generateBogstaverLesson() {
+      const [i1, i2] = pickFreshIndices(DANISH_WORDS.length, 2, State.usedWords);
+      const words = [DANISH_WORDS[i1], DANISH_WORDS[i2]];
+      const tasks = [];
+      // Fixed order per word: 1) read & match, 2) side-by-side draw, 3) spell with clickable letters
+      words.forEach(wordObj => {
+        tasks.push(
+          { kind: 'bogstav_read', wordObj },
+          { kind: 'bogstav_draw', wordObj },
+          { kind: 'bogstav_spell', wordObj }
+        );
+      });
+      return tasks;
+    }
+
+    function makeSequenceOptions(ans) {
+      const minStart = Math.max(0, ans - 3);
+      const maxStart = ans;
+      const start = randInt(minStart, maxStart);
+      return [start, start + 1, start + 2, start + 3];
+    }
+
+    function generateTalLesson() {
+      const tasks = [];
+      for (let i = 0; i < 2; i++) {
+        const a = randInt(0, 99);
+        const b = Math.random() < 0.25 ? a : randInt(0, 99);
+        tasks.push({ kind: 'tal_compare', a, b });
+      }
+      for (let i = 0; i < 2; i++) {
+        const a = randInt(0, 15);
+        const b = randInt(0, 5);
+        tasks.push({ kind: 'tal_add', a, b, ans: a + b, options: makeSequenceOptions(a + b) });
+      }
+      for (let i = 0; i < 2; i++) {
+        const a = randInt(1, 10);
+        const b = randInt(0, Math.min(5, a));
+        tasks.push({ kind: 'tal_sub', a, b, ans: a - b, options: makeSequenceOptions(a - b) });
+      }
+      return shuffle(tasks);
+    }
+
+    function generateLogikLesson() {
+      const oddIdx = pickFreshIndices(LOGIC_ODD_ONE_OUT.length, 2, State.usedOdd);
+      const anaIdx = pickFreshIndices(LOGIC_ANALOGIES.length, 2, State.usedAnalogy);
+      const ravIdx = pickFreshIndices(LOGIC_RAVENS.length, 2, State.usedRaven);
+      const tasks = [
+        { kind: 'logik_odd', data: LOGIC_ODD_ONE_OUT[oddIdx[0]] },
+        { kind: 'logik_odd', data: LOGIC_ODD_ONE_OUT[oddIdx[1]] },
+        { kind: 'logik_analogy', data: LOGIC_ANALOGIES[anaIdx[0]] },
+        { kind: 'logik_analogy', data: LOGIC_ANALOGIES[anaIdx[1]] },
+        { kind: 'logik_raven', data: LOGIC_RAVENS[ravIdx[0]] },
+        { kind: 'logik_raven', data: LOGIC_RAVENS[ravIdx[1]] }
+      ];
+      return shuffle(tasks);
+    }
+
+    /* =========================================================================
+       8. DOM REFS, NAVIGATION, ROTATION HANDLING & CONFETTI
+       ========================================================================= */
+    const homeScreen = document.getElementById('homeScreen');
+    const lessonScreen = document.getElementById('lessonScreen');
+    const celebrationScreen = document.getElementById('celebrationScreen');
+    const homeBtn = document.getElementById('homeBtn');
+    const starBar = document.getElementById('starBar');
+    const soundBtn = document.getElementById('soundBtn');
+    const taskCard = document.getElementById('taskCard');
+    const mascotToast = document.getElementById('mascotToast');
+    const toastMascot = document.getElementById('toastMascot');
+    const confettiCanvas = document.getElementById('confettiCanvas');
+
+    let toastTimer = null;
+    let confettiRAF = null;
+
+    function cancelTaskRAF() {
+      if (State.activeRAF) {
+        cancelAnimationFrame(State.activeRAF);
+        State.activeRAF = null;
+      }
+    }
+
+    function showScreen(name) {
+      cancelTaskRAF();
+      State.onResizeTask = null;
+      State.screen = name;
+      homeScreen.classList.toggle('active', name === 'home');
+      lessonScreen.classList.toggle('active', name === 'lesson');
+      celebrationScreen.classList.toggle('active', name === 'celebration');
+      homeBtn.classList.toggle('hidden', name === 'home');
+      starBar.classList.toggle('hidden', name !== 'lesson');
+      if (name !== 'celebration') stopConfetti();
+    }
+
+    function updateStarBar() {
+      starBar.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'star-slot' + (i < State.taskIndex ? ' done' : '') + (i === State.taskIndex ? ' active' : '');
+        slot.innerHTML = getStarSVG(i < State.taskIndex);
+        starBar.appendChild(slot);
+      }
+    }
+
+    function showMascotToast(phrase) {
+      toastMascot.innerHTML = getFoxSVG(true);
+      mascotToast.classList.add('show');
+      Sound.foxChirp();
+      setTimeout(() => {
+        Sound.speak(phrase || Sound.randomEncouragement(), 'mascot');
+      }, 180);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        mascotToast.classList.remove('show');
+      }, 2200);
+    }
+
+    function resizeConfetti() {
+      const dpr = window.devicePixelRatio || 1;
+      confettiCanvas.width = window.innerWidth * dpr;
+      confettiCanvas.height = window.innerHeight * dpr;
+      const ctx = confettiCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function startConfetti() {
+      resizeConfetti();
+      const ctx = confettiCanvas.getContext('2d');
+      const colors = ['#FF7A59', '#33B1E8', '#38C976', '#FFC933', '#9B6BFF', '#FF5C6C'];
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: -20 - Math.random() * window.innerHeight * 0.5,
+        r: 6 + Math.random() * 7,
+        vx: -2 + Math.random() * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * 360,
+        vrot: -6 + Math.random() * 12,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      function step() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y > h + 20) {
+            p.y = -20;
+            p.x = Math.random() * w;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.65);
+          ctx.restore();
+        });
+        confettiRAF = requestAnimationFrame(step);
+      }
+      stopConfetti();
+      step();
+    }
+
+    function stopConfetti() {
+      if (confettiRAF) {
+        cancelAnimationFrame(confettiRAF);
+        confettiRAF = null;
+      }
+      const ctx = confettiCanvas.getContext('2d');
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    function startLesson(theme) {
+      Sound.unlock();
+      Sound.tap();
+      State.theme = theme;
+      State.taskIndex = 0;
+      State.subState = null;
+      State.locked = false;
+
+      if (theme === 'bogstaver') State.tasks = generateBogstaverLesson();
+      else if (theme === 'tal') State.tasks = generateTalLesson();
+      else State.tasks = generateLogikLesson();
+
+      showScreen('lesson');
+      saveSession();
+      renderCurrentTask();
+    }
+
+    window.startLesson = startLesson;
+
+    function completeCurrentTask() {
+      if (State.locked) return;
+      State.locked = true;
+      Sound.correct();
+
+      const completedNumber = State.taskIndex + 1;
+      State.taskIndex++;
+      State.subState = null;
+      updateStarBar();
+      saveSession();
+
+      if (completedNumber === 2 || completedNumber === 4) {
+        showMascotToast();
+      }
+
+      setTimeout(() => {
+        State.locked = false;
+        if (State.taskIndex >= State.tasks.length) {
+          showCelebration();
+        } else {
+          renderCurrentTask();
+        }
+      }, completedNumber === 2 || completedNumber === 4 ? 1450 : 850);
+    }
+
+    function showCelebration(silentRestore) {
+      showScreen('celebration');
+      saveSession();
+      document.getElementById('celebrationMascot').innerHTML = getFoxSVG(true);
+      const starsEl = document.getElementById('celebrationStars');
+      starsEl.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const d = document.createElement('div');
+        d.innerHTML = getStarSVG(true);
+        starsEl.appendChild(d);
+      }
+      if (!silentRestore) {
+        Sound.fanfare();
+        setTimeout(() => Sound.speak("Hurra! " + Sound.randomEncouragement(), 'mascot'), 380);
+      }
+      startConfetti();
+    }
+
+    /* =========================================================================
+       9. TASK RENDERERS (100% PRE-READER FRIENDLY & ROTATION-READY)
+       ========================================================================= */
+    function renderCurrentTask() {
+      cancelTaskRAF();
+      State.onResizeTask = null;
+      updateStarBar();
+      const task = State.tasks[State.taskIndex];
+      taskCard.innerHTML = '';
+
+      if (task.kind === 'bogstav_read') renderBogstavRead(task);
+      else if (task.kind === 'bogstav_spell') renderBogstavSpell(task);
+      else if (task.kind === 'bogstav_draw') renderBogstavDraw(task);
+      else if (task.kind === 'tal_compare') renderTalCompare(task);
+      else if (task.kind === 'tal_add') renderTalCalc(task, '+');
+      else if (task.kind === 'tal_sub') renderTalCalc(task, '−');
+      else if (task.kind === 'logik_odd') renderLogikOdd(task);
+      else if (task.kind === 'logik_analogy') renderLogikAnalogy(task);
+      else if (task.kind === 'logik_raven') renderLogikRaven(task);
+    }
+
+    /* --- BOGSTAVER 1: Read & Match Image --- */
+    function renderBogstavRead(task) {
+      const target = task.wordObj;
+      const distractors = [];
+      const usedEmoji = new Set([target.e]);
+      const pool = shuffle(DANISH_WORDS);
+      for (const item of pool) {
+        if (item.w !== target.w && !usedEmoji.has(item.e)) {
+          usedEmoji.add(item.e);
+          distractors.push(item);
+          if (distractors.length === 3) break;
+        }
+      }
+      const options = shuffle([target, ...distractors]);
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="split-layout">
+          <div class="word-banner">
+            <span class="word-banner-text">${target.w}</span>
+          </div>
+          <div class="options-grid-4" id="optGrid"></div>
+        </div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak(target.w.toLowerCase(), 'word');
+      });
+
+      const grid = document.getElementById('optGrid');
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn emoji-card';
+        btn.textContent = opt.e;
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (opt.w === target.w) {
+            btn.classList.add('correct');
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    /* --- BOGSTAVER 2: Side-by-Side Independent Ordered Letter Drawing --- */
+    function renderBogstavDraw(task) {
+      const target = task.wordObj;
+      const letters = Array.from(target.w);
+      const saved = (State.subState && State.subState.kind === 'bogstav_draw' && State.subState.word === target.w)
+        ? State.subState
+        : null;
+      let activeIdx = saved ? Math.min(saved.activeIdx || 0, letters.length - 1) : 0;
+      let wordSolved = false;
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="draw-header-row">
+          <div class="draw-mini-pic">${target.e}</div>
+        </div>
+        <div class="draw-word-row" id="drawWordRow"></div>
+        <div class="draw-controls-row">
+          <div class="draw-meter-track">
+            <div class="draw-meter-fill" id="drawMeter"></div>
+          </div>
+          <button id="clearDrawBtn" class="chunky-btn clear-icon-btn" type="button" aria-label="Ryd">🧹</button>
+        </div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak(target.w.toLowerCase(), 'word');
+      });
+
+      const wordRowEl = document.getElementById('drawWordRow');
+      const meterEl = document.getElementById('drawMeter');
+      const clearBtn = document.getElementById('clearDrawBtn');
+
+      const LOGIC_SIZE = 260;
+      const SECTION_THRESHOLD = 0.80;
+
+      // Helper: sample points along a polyline with 12% tip trimming on open strokes
+      function sampleStrokeCheckpoints(ptsPx, closed) {
+        const segLens = [];
+        let totalLen = 0;
+        for (let i = 1; i < ptsPx.length; i++) {
+          const d = Math.hypot(ptsPx[i][0] - ptsPx[i - 1][0], ptsPx[i][1] - ptsPx[i - 1][1]);
+          segLens.push(d);
+          totalLen += d;
+        }
+        if (totalLen < 1) return { checkpoints: [[ptsPx[0][0], ptsPx[0][1]]], length: 1 };
+
+        function pointAtDist(targetD) {
+          let acc = 0;
+          for (let i = 0; i < segLens.length; i++) {
+            const len = segLens[i];
+            if (acc + len >= targetD || i === segLens.length - 1) {
+              const t = len > 0 ? Math.max(0, Math.min(1, (targetD - acc) / len)) : 0;
+              return [
+                ptsPx[i][0] + (ptsPx[i + 1][0] - ptsPx[i][0]) * t,
+                ptsPx[i][1] + (ptsPx[i + 1][1] - ptsPx[i][1]) * t
+              ];
+            }
+            acc += len;
+          }
+          return ptsPx[ptsPx.length - 1];
+        }
+
+        const trimStart = closed ? 0 : totalLen * 0.12;
+        const trimEnd = closed ? totalLen : totalLen * 0.88;
+        const span = Math.max(1, trimEnd - trimStart);
+        const numPts = Math.max(5, Math.min(14, Math.round(span / 14) + 1));
+        const checkpoints = [];
+        for (let i = 0; i < numPts; i++) {
+          const frac = numPts === 1 ? 0.5 : i / (numPts - 1);
+          checkpoints.push(pointAtDist(trimStart + span * frac));
+        }
+        return { checkpoints, length: totalLen };
+      }
+
+      function strokeLetterPaths(targetCtx, sections, lineWidth, color, dashed) {
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.lineWidth = lineWidth;
+        targetCtx.strokeStyle = color;
+        if (dashed) targetCtx.setLineDash([6, 8]);
+        sections.forEach(sec => {
+          const pts = sec.ptsPx;
+          if (pts.length < 2) return;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i][0], pts[i][1]);
+          targetCtx.stroke();
+        });
+        targetCtx.restore();
+      }
+
+      function isCheckpointCovered(paintData, cx, cy, radius) {
+        const r = Math.round(radius);
+        const x0 = Math.max(0, Math.round(cx) - r);
+        const x1 = Math.min(LOGIC_SIZE - 1, Math.round(cx) + r);
+        const y0 = Math.max(0, Math.round(cy) - r);
+        const y1 = Math.min(LOGIC_SIZE - 1, Math.round(cy) + r);
+        const r2 = r * r;
+        for (let y = y0; y <= y1; y += 3) {
+          const dy = y - cy;
+          for (let x = x0; x <= x1; x += 3) {
+            const dx = x - cx;
+            if (dx * dx + dy * dy <= r2) {
+              if (paintData[(y * LOGIC_SIZE + x) * 4 + 3] > 60) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // Build independent state & canvases for EVERY letter in the word
+      const letterItems = letters.map((ch, idx) => {
+        const isSavedDone = !!(saved && saved.solved && saved.solved[idx]);
+        const isActive = !isSavedDone && idx === activeIdx;
+        const box = document.createElement('div');
+        box.className = 'letter-box ' + (isSavedDone ? 'completed' : (isActive ? 'active' : 'upcoming'));
+
+        const drawCanvas = document.createElement('canvas');
+        drawCanvas.className = 'draw-canvas';
+        const hintCanvas = document.createElement('canvas');
+        hintCanvas.className = 'hint-canvas';
+
+        box.appendChild(drawCanvas);
+        box.appendChild(hintCanvas);
+        if (isSavedDone) {
+          const badge = document.createElement('div');
+          badge.className = 'letter-done-badge';
+          badge.textContent = '⭐';
+          box.appendChild(badge);
+        }
+        wordRowEl.appendChild(box);
+
+        const rawStrokes = LETTER_STROKES[ch] || LETTER_STROKES['A'];
+        let totalStrokeLen = 0;
+        const sections = rawStrokes.map(st => {
+          const ptsPx = st.pts.map(([nx, ny]) => [nx * LOGIC_SIZE, ny * LOGIC_SIZE]);
+          const { checkpoints, length } = sampleStrokeCheckpoints(ptsPx, !!st.closed);
+          totalStrokeLen += length;
+          return { ptsPx, checkpoints, length, closed: !!st.closed };
+        });
+
+        // Offscreen halo mask (260x260)
+        const haloCanvas = document.createElement('canvas');
+        haloCanvas.width = LOGIC_SIZE;
+        haloCanvas.height = LOGIC_SIZE;
+        const haloCtx = haloCanvas.getContext('2d', { willReadFrequently: true });
+        strokeLetterPaths(haloCtx, sections, 68, '#000000', false);
+        const haloData = haloCtx.getImageData(0, 0, LOGIC_SIZE, LOGIC_SIZE).data;
+        const haloMask = new Uint8Array(LOGIC_SIZE * LOGIC_SIZE);
+        for (let i = 0; i < LOGIC_SIZE * LOGIC_SIZE; i++) {
+          if (haloData[i * 4 + 3] > 30) haloMask[i] = 1;
+        }
+
+        // Offscreen paint buffer (260x260) for validation
+        const paintCanvas = document.createElement('canvas');
+        paintCanvas.width = LOGIC_SIZE;
+        paintCanvas.height = LOGIC_SIZE;
+        const paintCtx = paintCanvas.getContext('2d', { willReadFrequently: true });
+
+        return {
+          idx,
+          ch,
+          box,
+          drawCanvas,
+          hintCanvas,
+          sections,
+          totalStrokeLen,
+          haloMask,
+          paintCanvas,
+          paintCtx,
+          // Normalized [0..1] user strokes so rotation NEVER loses progress!
+          userStrokes: (saved && saved.strokes && saved.strokes[idx]) ? saved.strokes[idx] : [],
+          drawing: false,
+          lastNormPt: null,
+          totalDragDist: 0,
+          currentStrokeDist: 0,
+          maxSingleStrokeDist: 0,
+          shortDotCount: 0,
+          solved: isSavedDone
+        };
+      });
+
+      function persistDrawProgress() {
+        State.subState = {
+          kind: 'bogstav_draw',
+          word: target.w,
+          activeIdx,
+          solved: letterItems.map(it => it.solved),
+          strokes: letterItems.map(it => it.userStrokes)
+        };
+        saveSession();
+      }
+
+      // Hint animation state (applies to active letter)
+      let hintMode = null;
+      let hintStrokes = [];
+      let hintStartTime = 0;
+
+      function clearHintOverlay() {
+        hintMode = null;
+        hintStrokes = [];
+        letterItems.forEach(item => {
+          const hCtx = item.hintCanvas.getContext('2d');
+          hCtx.clearRect(0, 0, LOGIC_SIZE, LOGIC_SIZE);
+        });
+      }
+
+      function runHintLoop(ts) {
+        const item = letterItems[activeIdx];
+        if (!hintMode || !item) {
+          clearHintOverlay();
+          State.activeRAF = null;
+          return;
+        }
+        const hCtx = item.hintCanvas.getContext('2d');
+        const elapsed = ts - hintStartTime;
+        hCtx.clearRect(0, 0, LOGIC_SIZE, LOGIC_SIZE);
+
+        if (hintMode === 'strokes') {
+          if (elapsed > 2800) {
+            clearHintOverlay();
+            State.activeRAF = null;
+            return;
+          }
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.01);
+          const glideT = (elapsed % 1200) / 1200;
+
+          hintStrokes.forEach((sec, i) => {
+            const pts = sec.ptsPx;
+            if (pts.length < 2) return;
+            hCtx.save();
+            hCtx.beginPath();
+            hCtx.moveTo(pts[0][0], pts[0][1]);
+            for (let k = 1; k < pts.length; k++) hCtx.lineTo(pts[k][0], pts[k][1]);
+            hCtx.lineCap = 'round';
+            hCtx.lineJoin = 'round';
+            hCtx.lineWidth = 30;
+            hCtx.strokeStyle = `rgba(255, 193, 38, ${0.28 + pulse * 0.32})`;
+            hCtx.stroke();
+
+            hCtx.lineWidth = 6;
+            hCtx.setLineDash([8, 8]);
+            hCtx.strokeStyle = `rgba(255, 145, 0, ${0.7 + pulse * 0.3})`;
+            hCtx.stroke();
+            hCtx.setLineDash([]);
+
+            if (i === 0 && sec.checkpoints.length > 0) {
+              const cpIdx = Math.min(sec.checkpoints.length - 1, Math.floor(glideT * sec.checkpoints.length));
+              const [cx, cy] = sec.checkpoints[cpIdx];
+              hCtx.font = '28px sans-serif';
+              hCtx.textAlign = 'center';
+              hCtx.textBaseline = 'middle';
+              hCtx.fillText('🖍️', cx + 10, cy - 12);
+            }
+            hCtx.restore();
+          });
+        } else if (hintMode === 'stroke_demo') {
+          if (elapsed > 2200) {
+            clearHintOverlay();
+            State.activeRAF = null;
+            return;
+          }
+          const t = (elapsed % 1100) / 1100;
+          const x1 = 70, y1 = 190, x2 = 190, y2 = 70;
+          const cx = x1 + (x2 - x1) * t;
+          const cy = y1 + (y2 - y1) * t;
+
+          hCtx.save();
+          hCtx.beginPath();
+          hCtx.setLineDash([10, 8]);
+          hCtx.moveTo(x1, y1);
+          hCtx.lineTo(x2, y2);
+          hCtx.lineWidth = 6;
+          hCtx.lineCap = 'round';
+          hCtx.strokeStyle = 'rgba(255, 122, 89, 0.88)';
+          hCtx.stroke();
+          hCtx.setLineDash([]);
+          hCtx.font = '34px sans-serif';
+          hCtx.textAlign = 'center';
+          hCtx.textBaseline = 'middle';
+          hCtx.fillText('🖍️', cx + 10, cy - 12);
+          hCtx.restore();
+        }
+        State.activeRAF = requestAnimationFrame(runHintLoop);
+      }
+
+      function redrawLetter(item) {
+        // Rebuild paint buffer from normalized strokes
+        const pCtx = item.paintCtx;
+        pCtx.clearRect(0, 0, LOGIC_SIZE, LOGIC_SIZE);
+        const inkColor = item.solved ? '#38C976' : '#FF7A59';
+        pCtx.lineCap = 'round';
+        pCtx.lineJoin = 'round';
+        pCtx.lineWidth = 24;
+        pCtx.strokeStyle = inkColor;
+        pCtx.fillStyle = inkColor;
+
+        item.userStrokes.forEach(stroke => {
+          if (stroke.length === 0) return;
+          const [x0, y0] = [stroke[0][0] * LOGIC_SIZE, stroke[0][1] * LOGIC_SIZE];
+          if (stroke.length === 1) {
+            pCtx.beginPath();
+            pCtx.arc(x0, y0, 12, 0, Math.PI * 2);
+            pCtx.fill();
+          } else {
+            pCtx.beginPath();
+            pCtx.moveTo(x0, y0);
+            for (let i = 1; i < stroke.length; i++) {
+              pCtx.lineTo(stroke[i][0] * LOGIC_SIZE, stroke[i][1] * LOGIC_SIZE);
+            }
+            pCtx.stroke();
+          }
+        });
+
+        // Draw guide + paint onto visible canvas
+        const ctx = item.drawCanvas.getContext('2d');
+        ctx.clearRect(0, 0, LOGIC_SIZE, LOGIC_SIZE);
+        strokeLetterPaths(ctx, item.sections, 34, item.solved ? '#DCF7E6' : '#DCE7F5', false);
+        strokeLetterPaths(ctx, item.sections, 2.5, item.solved ? '#A3E4BC' : '#BACCE0', true);
+        ctx.drawImage(item.paintCanvas, 0, 0, LOGIC_SIZE, LOGIC_SIZE);
+      }
+
+      // Dynamically size all side-by-side letter boxes to fit cleanly in Portrait OR Landscape
+      function layoutLetterBoxes() {
+        const rowRect = wordRowEl.getBoundingClientRect();
+        const count = letters.length;
+        const gap = Math.min(18, Math.max(8, rowRect.width * 0.02));
+        const maxW = (rowRect.width - gap * (count - 1) - 12) / count;
+        const maxH = rowRect.height - 10;
+        const boxSize = Math.max(78, Math.min(260, Math.floor(Math.min(maxW, maxH))));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        letterItems.forEach(item => {
+          item.box.style.width = boxSize + 'px';
+          item.box.style.height = boxSize + 'px';
+          item.drawCanvas.width = LOGIC_SIZE * dpr;
+          item.drawCanvas.height = LOGIC_SIZE * dpr;
+          item.hintCanvas.width = LOGIC_SIZE * dpr;
+          item.hintCanvas.height = LOGIC_SIZE * dpr;
+
+          const ctx = item.drawCanvas.getContext('2d');
+          const hCtx = item.hintCanvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          redrawLetter(item);
+        });
+      }
+
+      State.onResizeTask = layoutLetterBoxes;
+
+      function resetActiveLetter() {
+        const item = letterItems[activeIdx];
+        if (!item || item.solved) return;
+        clearHintOverlay();
+        item.userStrokes = [];
+        item.totalDragDist = 0;
+        item.currentStrokeDist = 0;
+        item.maxSingleStrokeDist = 0;
+        item.shortDotCount = 0;
+        item.box.classList.remove('warn-flash');
+        clearBtn.classList.remove('pulse-hint');
+        meterEl.style.width = '0%';
+        redrawLetter(item);
+        persistDrawProgress();
+      }
+
+      function evaluateActiveLetter(item) {
+        if (item.solved || wordSolved) return;
+        const paintData = item.paintCtx.getImageData(0, 0, LOGIC_SIZE, LOGIC_SIZE).data;
+
+        let totalCheckpoints = 0;
+        let totalCovered = 0;
+        let allSectionsPass = true;
+        let completedSectionsCount = 0;
+        const incompleteSections = [];
+
+        for (const sec of item.sections) {
+          let secCovered = 0;
+          for (const [cx, cy] of sec.checkpoints) {
+            totalCheckpoints++;
+            if (isCheckpointCovered(paintData, cx, cy, 20)) {
+              secCovered++;
+              totalCovered++;
+            }
+          }
+          const secRatio = sec.checkpoints.length > 0 ? secCovered / sec.checkpoints.length : 1;
+          if (secRatio >= SECTION_THRESHOLD) {
+            completedSectionsCount++;
+          } else {
+            allSectionsPass = false;
+            incompleteSections.push(sec);
+          }
+        }
+
+        const overallPct = totalCheckpoints > 0 ? totalCovered / totalCheckpoints : 0;
+
+        let totalPainted = 0;
+        let outsideHalo = 0;
+        for (let i = 0; i < LOGIC_SIZE * LOGIC_SIZE; i += 2) {
+          if (paintData[i * 4 + 3] > 60) {
+            totalPainted++;
+            if (!item.haloMask[i]) outsideHalo++;
+          }
+        }
+        const outsidePct = totalPainted > 0 ? outsideHalo / totalPainted : 0;
+        const dragOk = item.totalDragDist >= item.totalStrokeLen * 0.55 && item.maxSingleStrokeDist >= 25;
+
+        const visualPct = Math.min(100, Math.round((overallPct / SECTION_THRESHOLD) * 100));
+        meterEl.style.width = visualPct + '%';
+
+        // Pass: every section >= 80%, overall >= 80%, dragOk, outside <= 32%
+        if (allSectionsPass && overallPct >= SECTION_THRESHOLD && dragOk && outsidePct <= 0.32) {
+          item.solved = true;
+          clearHintOverlay();
+          meterEl.style.width = '100%';
+          item.box.classList.remove('active', 'warn-flash');
+          item.box.classList.add('completed');
+          clearBtn.classList.remove('pulse-hint');
+
+          const badge = document.createElement('div');
+          badge.className = 'letter-done-badge';
+          badge.textContent = '⭐';
+          item.box.appendChild(badge);
+          redrawLetter(item);
+          Sound.chime();
+
+          if (activeIdx + 1 < letterItems.length) {
+            // Advance to next letter side-by-side
+            setTimeout(() => {
+              activeIdx++;
+              meterEl.style.width = '0%';
+              const nextItem = letterItems[activeIdx];
+              nextItem.box.classList.remove('upcoming');
+              nextItem.box.classList.add('active');
+              persistDrawProgress();
+            }, 350);
+          } else {
+            // Final letter completed! Celebrate the ENTIRE written word side-by-side!
+            wordSolved = true;
+            letterItems.forEach(it => it.box.classList.add('celebrate-all'));
+            Sound.speak(target.w.toLowerCase(), 'word');
+            setTimeout(() => {
+              completeCurrentTask();
+            }, 1150);
+          }
+          return;
+        }
+
+        // Messy scribbling outside forgiving halo (> 32%)
+        if (totalPainted > 120 && outsidePct > 0.32) {
+          Sound.wrong();
+          item.box.classList.remove('warn-flash');
+          void item.box.offsetWidth;
+          item.box.classList.add('warn-flash');
+          clearBtn.classList.add('pulse-hint');
+          Sound.speak("Prøv igen!", 'mascot');
+          return;
+        }
+
+        // Anti-dot feedback
+        if (item.shortDotCount >= 3 && !dragOk) {
+          Sound.wrong();
+          hintMode = 'stroke_demo';
+          hintStartTime = performance.now();
+          cancelTaskRAF();
+          State.activeRAF = requestAnimationFrame(runHintLoop);
+          Sound.speak("Tegn streger!", 'mascot');
+          item.shortDotCount = 0;
+          return;
+        }
+
+        // Gentle visual hint on missing stroke sections
+        if ((overallPct >= 0.35 || completedSectionsCount >= 1) && incompleteSections.length > 0) {
+          Sound.chime();
+          hintMode = 'strokes';
+          hintStrokes = incompleteSections;
+          hintStartTime = performance.now();
+          cancelTaskRAF();
+          State.activeRAF = requestAnimationFrame(runHintLoop);
+        }
+      }
+
+      // Bind pointer events to each letter canvas (only activeIdx responds)
+      letterItems.forEach(item => {
+        const cvs = item.drawCanvas;
+
+        function getNormPt(e) {
+          const rect = cvs.getBoundingClientRect();
+          return [
+            Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+            Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+          ];
+        }
+
+        cvs.addEventListener('pointerdown', e => {
+          if (State.locked || wordSolved || item.idx !== activeIdx || item.solved) return;
+          e.preventDefault();
+          Sound.unlock();
+          clearHintOverlay();
+          cvs.setPointerCapture(e.pointerId);
+          item.drawing = true;
+          item.currentStrokeDist = 0;
+          const pt = getNormPt(e);
+          item.lastNormPt = pt;
+          item.userStrokes.push([pt]);
+          redrawLetter(item);
+        });
+
+        cvs.addEventListener('pointermove', e => {
+          if (!item.drawing || item.solved || item.idx !== activeIdx) return;
+          e.preventDefault();
+          const pt = getNormPt(e);
+          const distPx = Math.hypot((pt[0] - item.lastNormPt[0]) * LOGIC_SIZE, (pt[1] - item.lastNormPt[1]) * LOGIC_SIZE);
+          if (distPx < 1.5) return;
+
+          item.currentStrokeDist += distPx;
+          item.totalDragDist += distPx;
+          if (item.currentStrokeDist > item.maxSingleStrokeDist) {
+            item.maxSingleStrokeDist = item.currentStrokeDist;
+          }
+          item.userStrokes[item.userStrokes.length - 1].push(pt);
+          item.lastNormPt = pt;
+          redrawLetter(item);
+        });
+
+        function endStroke(e) {
+          if (!item.drawing) return;
+          item.drawing = false;
+          if (e && cvs.hasPointerCapture(e.pointerId)) {
+            cvs.releasePointerCapture(e.pointerId);
+          }
+          if (item.currentStrokeDist < 14) {
+            item.shortDotCount++;
+          }
+          persistDrawProgress();
+          evaluateActiveLetter(item);
+        }
+
+        cvs.addEventListener('pointerup', endStroke);
+        cvs.addEventListener('pointercancel', endStroke);
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (State.locked || wordSolved) return;
+        Sound.tap();
+        resetActiveLetter();
+      });
+
+      // Perform initial layout once DOM paints
+      requestAnimationFrame(layoutLetterBoxes);
+    }
+
+    /* --- BOGSTAVER 3: Spell with 6 Clickable Tiles in Order --- */
+    function renderBogstavSpell(task) {
+      const target = task.wordObj;
+      const letters = Array.from(target.w);
+      const saved = (State.subState && State.subState.kind === 'bogstav_spell' && State.subState.word === target.w)
+        ? State.subState
+        : null;
+      let nextPos = saved ? (saved.nextPos || 0) : 0;
+      const usedTileIndices = new Set(saved ? (saved.usedTileIndices || []) : []);
+
+      let shuffledTiles;
+      if (saved && Array.isArray(saved.shuffledTiles) && saved.shuffledTiles.length === 6) {
+        shuffledTiles = saved.shuffledTiles;
+      } else {
+        const tiles = letters.slice();
+        const neededWrong = 6 - tiles.length;
+        const wrongPool = shuffle(Array.from(DA_ALPHABET).filter(ch => !letters.includes(ch)));
+        for (let i = 0; i < neededWrong; i++) {
+          tiles.push(wrongPool[i]);
+        }
+        shuffledTiles = shuffle(tiles);
+      }
+
+      function persistSpellProgress() {
+        State.subState = {
+          kind: 'bogstav_spell',
+          word: target.w,
+          nextPos,
+          shuffledTiles,
+          usedTileIndices: Array.from(usedTileIndices)
+        };
+        saveSession();
+      }
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="big-picture-badge">${target.e}</div>
+        <div class="letter-slots" id="letterSlots"></div>
+        <div class="letter-tiles-6" id="letterTiles"></div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak(target.w.toLowerCase(), 'word');
+      });
+
+      const slotsEl = document.getElementById('letterSlots');
+      function renderSlots() {
+        slotsEl.innerHTML = '';
+        letters.forEach((ch, idx) => {
+          const s = document.createElement('div');
+          s.className = 'letter-slot' + (idx < nextPos ? ' filled' : '') + (idx === nextPos ? ' current' : '');
+          s.textContent = idx < nextPos ? ch : '';
+          slotsEl.appendChild(s);
+        });
+      }
+      renderSlots();
+
+      const tilesEl = document.getElementById('letterTiles');
+      shuffledTiles.forEach((ch, tileIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn letter-tile';
+        btn.textContent = ch;
+        if (usedTileIndices.has(tileIdx)) btn.disabled = true;
+        btn.addEventListener('click', () => {
+          if (State.locked || btn.disabled) return;
+          if (ch === letters[nextPos]) {
+            Sound.chime();
+            btn.disabled = true;
+            usedTileIndices.add(tileIdx);
+            nextPos++;
+            renderSlots();
+            persistSpellProgress();
+            if (nextPos >= letters.length) {
+              completeCurrentTask();
+            }
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        tilesEl.appendChild(btn);
+      });
+    }
+
+    /* --- TAL 1: Compare (<, >, =) --- */
+    function renderTalCompare(task) {
+      const correctSym = task.a < task.b ? '<' : (task.a > task.b ? '>' : '=');
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="math-equation">
+          <span>${task.a}</span>
+          <div class="compare-box" id="cmpBox">?</div>
+          <span>${task.b}</span>
+        </div>
+        <div class="symbol-row" id="symRow"></div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak(`${task.a} og ${task.b}`, 'mascot');
+      });
+
+      const cmpBox = document.getElementById('cmpBox');
+      const symRow = document.getElementById('symRow');
+      ['<', '=', '>'].forEach(sym => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn symbol-btn';
+        btn.textContent = sym;
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (sym === correctSym) {
+            btn.classList.add('correct');
+            cmpBox.textContent = sym;
+            cmpBox.classList.add('solved');
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        symRow.appendChild(btn);
+      });
+    }
+
+    /* --- TAL 2 & 3: Addition & Subtraction --- */
+    function renderTalCalc(task, opSymbol) {
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="math-equation">
+          <span>${task.a}</span>
+          <span>${opSymbol}</span>
+          <span>${task.b}</span>
+          <span>=</span>
+          <div class="compare-box" id="ansBox">?</div>
+        </div>
+        <div class="math-options-4" id="mathOpts"></div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        const opWord = opSymbol === '+' ? 'plus' : 'minus';
+        Sound.speak(`${task.a} ${opWord} ${task.b}`, 'mascot');
+      });
+
+      const ansBox = document.getElementById('ansBox');
+      const optsEl = document.getElementById('mathOpts');
+      task.options.forEach(val => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn math-opt-btn';
+        btn.textContent = String(val);
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (val === task.ans) {
+            btn.classList.add('correct');
+            ansBox.textContent = String(val);
+            ansBox.classList.add('solved');
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+
+    /* --- LOGIK 1: Odd One Out --- */
+    function renderLogikOdd(task) {
+      const oddEmoji = task.data[3];
+      const options = shuffle(task.data);
+
+      taskCard.innerHTML = `
+        <div class="odd-objective-banner" aria-label="Find den der ikke passer ind">
+          <svg class="odd-diagram-svg" viewBox="0 0 216 58" aria-hidden="true">
+            <rect x="4" y="6" width="122" height="46" rx="23" fill="#EBF7FF" stroke="#B9E0F7" stroke-width="3"/>
+            <circle cx="30" cy="29" r="14" fill="#33B1E8" stroke="#1A88BA" stroke-width="3"/>
+            <circle cx="65" cy="29" r="14" fill="#33B1E8" stroke="#1A88BA" stroke-width="3"/>
+            <circle cx="100" cy="29" r="14" fill="#33B1E8" stroke="#1A88BA" stroke-width="3"/>
+            <g class="odd-star-wiggle">
+              <circle cx="170" cy="29" r="24" fill="#FFF6D6" stroke="#FFC933" stroke-width="3" stroke-dasharray="5 4"/>
+              <polygon points="170,11 174.8,21.5 186.2,23 177.8,30.8 180,42 170,36.5 160,42 162.2,30.8 153.8,23 165.2,21.5"
+                fill="#FFC933" stroke="#D99E00" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="192" cy="14" r="11" fill="#9B6BFF" stroke="#FFFFFF" stroke-width="2.5"/>
+              <text x="192" y="18.5" text-anchor="middle" font-weight="800" font-size="14" fill="#FFFFFF">?</text>
+            </g>
+          </svg>
+          <button id="oddAudioBtn" class="odd-inline-audio" type="button" aria-label="Lyt">🔊</button>
+        </div>
+        <div class="options-grid-4" id="oddGrid"></div>
+      `;
+
+      document.getElementById('oddAudioBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak("Hvilken passer ikke ind?", 'mascot');
+      });
+
+      try {
+        setTimeout(() => {
+          if (State.tasks[State.taskIndex] === task) {
+            Sound.speak("Hvilken passer ikke ind?", 'mascot');
+          }
+        }, 240);
+      } catch (e) {}
+
+      const grid = document.getElementById('oddGrid');
+      options.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn emoji-card';
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (emoji === oddEmoji) {
+            btn.classList.add('correct');
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    /* --- LOGIK 2: Strictly Literal Picture Analogy --- */
+    function renderLogikAnalogy(task) {
+      const p = task.data;
+      const options = shuffle([p.ans, ...p.d]);
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="split-layout">
+          <div class="analogy-board">
+            <div class="analogy-row">
+              <div class="analogy-cell">${p.a}</div>
+              <span class="analogy-arrow">➡️</span>
+              <div class="analogy-cell">${p.b}</div>
+            </div>
+            <div class="analogy-row">
+              <div class="analogy-cell">${p.c}</div>
+              <span class="analogy-arrow">➡️</span>
+              <div class="analogy-cell qmark" id="anaQ">?</div>
+            </div>
+          </div>
+          <div class="options-grid-4" id="anaGrid"></div>
+        </div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak("Hvilken passer sammen?", 'mascot');
+      });
+
+      const anaQ = document.getElementById('anaQ');
+      const grid = document.getElementById('anaGrid');
+      options.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn emoji-card';
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (emoji === p.ans) {
+            btn.classList.add('correct');
+            anaQ.textContent = emoji;
+            anaQ.classList.remove('qmark');
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    /* --- LOGIK 3: Simple Raven's Matrix --- */
+    function renderLogikRaven(task) {
+      const p = task.data;
+      const options = shuffle([
+        { cell: p.ans, isAns: true },
+        ...p.distractors.map(c => ({ cell: c, isAns: false }))
+      ]);
+
+      taskCard.innerHTML = `
+        <button id="audioCueBtn" class="task-audio-btn" type="button" aria-label="Lyt">🔊</button>
+        <div class="split-layout">
+          <div class="raven-grid ${p.size === 3 ? 'g3' : 'g2'}" id="ravenGrid"></div>
+          <div class="raven-options" id="ravenOpts"></div>
+        </div>
+      `;
+
+      document.getElementById('audioCueBtn').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.speak("Hvad mangler?", 'mascot');
+      });
+
+      const gridEl = document.getElementById('ravenGrid');
+      let qCell = null;
+      p.cells.forEach(cell => {
+        const d = document.createElement('div');
+        if (cell === null) {
+          d.className = 'raven-cell qmark';
+          d.textContent = '?';
+          qCell = d;
+        } else {
+          d.className = 'raven-cell';
+          d.innerHTML = renderRavenCellSVG(cell);
+        }
+        gridEl.appendChild(d);
+      });
+
+      const optsEl = document.getElementById('ravenOpts');
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chunky-btn raven-opt-btn';
+        btn.innerHTML = renderRavenCellSVG(opt.cell);
+        btn.addEventListener('click', () => {
+          if (State.locked) return;
+          if (opt.isAns) {
+            btn.classList.add('correct');
+            if (qCell) {
+              qCell.classList.remove('qmark');
+              qCell.innerHTML = renderRavenCellSVG(opt.cell);
+            }
+            completeCurrentTask();
+          } else {
+            Sound.wrong();
+            btn.classList.remove('wrong');
+            void btn.offsetWidth;
+            btn.classList.add('wrong');
+          }
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+
+    /* =========================================================================
+       10. INITIALIZATION, ROTATION LISTENERS & RELIABLE EVENT BINDING
+       ========================================================================= */
+    function handleViewportChange() {
+      if (confettiRAF) resizeConfetti();
+      if (typeof State.onResizeTask === 'function') {
+        requestAnimationFrame(State.onResizeTask);
+      }
+    }
+
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => {
+      saveSession();
+      setTimeout(handleViewportChange, 120);
+    });
+    window.addEventListener('pagehide', saveSession);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleViewportChange);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Render Ræven Viggo on front page
+      const homeMascot = document.getElementById('homeMascot');
+      homeMascot.innerHTML = getFoxSVG(false);
+      homeMascot.addEventListener('click', () => {
+        Sound.unlock();
+        Sound.foxChirp();
+        homeMascot.classList.remove('talking');
+        void homeMascot.offsetWidth;
+        homeMascot.classList.add('talking');
+        setTimeout(() => Sound.speak(Sound.randomEncouragement(), 'mascot'), 160);
+      });
+
+      // Bind the 3 front-page lesson tiles reliably
+      document.getElementById('tileBogstaver').addEventListener('click', () => startLesson('bogstaver'));
+      document.getElementById('tileTal').addEventListener('click', () => startLesson('tal'));
+      document.getElementById('tileLogik').addEventListener('click', () => startLesson('logik'));
+
+      // Navigation & Sound controls
+      homeBtn.addEventListener('click', () => {
+        Sound.tap();
+        State.subState = null;
+        clearSession();
+        showScreen('home');
+      });
+
+      document.getElementById('continueBtn').addEventListener('click', () => {
+        Sound.tap();
+        State.subState = null;
+        clearSession();
+        showScreen('home');
+      });
+
+      soundBtn.addEventListener('click', () => {
+        const isMuted = Sound.toggleMute();
+        soundBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      // Restore active lesson or celebration screen if rotation triggered a reload
+      restoreSession();
+    });
+  </script>
+</body>
+</html>
